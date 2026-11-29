@@ -4,10 +4,12 @@ import path from 'node:path'
 import process from 'node:process'
 import { AGENTS, INSTALL_METADATA, LOCKS } from './constants'
 
-async function pathExists(path: string, type: 'file' | 'dir') {
+async function pathExists(path: string, type: 'file' | 'dir'): Promise<boolean> {
   try {
     const stat = await fs.stat(path)
-    return type === 'file' ? stat.isFile() : stat.isDirectory()
+    return type === 'file'
+      ? stat.isFile()
+      : stat.isDirectory()
   }
   catch {
     return false
@@ -26,10 +28,12 @@ export function getUserAgent(): AgentName | null {
   }
 
   const name = userAgent.split('/')[0] as AgentName
-  return AGENTS.includes(name) ? name : null
+  return AGENTS.includes(name)
+    ? name
+    : null
 }
 
-function* lookup(cwd: string = process.cwd()): Generator<string> {
+function* lookup(cwd: string = process.cwd()): Generator<string, undefined, void> {
   let directory = path.resolve(cwd)
   const { root } = path.parse(directory)
 
@@ -44,8 +48,9 @@ async function parsePackageJson(
   filepath: string,
   options: DetectOptions,
 ): Promise<DetectResult | null> {
-  if (!filepath || !(await pathExists(filepath, 'file')))
+  if (!filepath || !(await pathExists(filepath, 'file'))) {
     return null
+  }
 
   return await handlePackageManager(filepath, options)
 }
@@ -84,10 +89,12 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
             if (await pathExists(path.join(directory, lock), 'file')) {
               const name = LOCKS[lock]
               const result = await parsePackageJson(path.join(directory, 'package.json'), options)
-              if (result)
+              if (result) {
                 return result
-              else
+              }
+              else {
                 return { name, agent: name }
+              }
             }
           }
           break
@@ -96,18 +103,23 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
         case 'devEngines-field': {
           // Look up for package.json
           const result = await parsePackageJson(path.join(directory, 'package.json'), options)
-          if (result)
+          if (result) {
             return result
+          }
           break
         }
         case 'install-metadata': {
           // Look up for installation metadata files
           for (const metadata of Object.keys(INSTALL_METADATA)) {
-            const fileOrDir = metadata.endsWith('/') ? 'dir' : 'file'
+            const fileOrDir = metadata.endsWith('/')
+              ? 'dir'
+              : 'file'
             if (await pathExists(path.join(directory, metadata), fileOrDir)) {
               const name = INSTALL_METADATA[metadata]
               const agent = name === 'yarn'
-                ? isMetadataYarnClassic(metadata) ? 'yarn' : 'yarn@berry'
+                ? isMetadataYarnClassic(metadata)
+                  ? 'yarn'
+                  : 'yarn@berry'
                 : name
               return { name, agent }
             }
@@ -118,8 +130,9 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
     }
 
     // Stop the traversing if the stop directory is reached
-    if (stopDir?.(directory))
+    if (stopDir?.(directory)) {
       break
+    }
   }
 
   return null
@@ -134,10 +147,23 @@ export function normalizeAgentVersion(version: string | undefined): string | und
   return version?.match(/\d+(\.\d+){0,2}/)?.[0] ?? version
 }
 
-function getNameAndVer(pkg: { packageManager?: string, devEngines?: { packageManager?: { name?: string, version?: string } } }) {
+function getNameAndVer(
+  pkg: {
+    packageManager?: string
+    devEngines?: {
+      packageManager?: {
+        name?: string
+        version?: string
+      }
+    }
+  },
+): { name: string, ver: string | undefined } | undefined {
   if (typeof pkg.packageManager === 'string') {
     const [name, ver] = pkg.packageManager.replace(/^\^/, '').split('@')
-    return { name, ver: normalizeAgentVersion(ver) }
+    return {
+      name,
+      ver: normalizeAgentVersion(ver),
+    }
   }
   if (typeof pkg.devEngines?.packageManager?.name === 'string') {
     return {
@@ -151,7 +177,7 @@ function getNameAndVer(pkg: { packageManager?: string, devEngines?: { packageMan
 async function handlePackageManager(
   filepath: string,
   options: DetectOptions,
-) {
+): Promise<DetectResult | null> {
   // read `packageManager` field in package.json using an optional custom parser
   try {
     const content = await fs.readFile(filepath, 'utf8')
@@ -176,7 +202,10 @@ async function handlePackageManager(
  * @param ver The package manager version, see `normalizeAgentVersion`.
  * @returns The resolved name, agent and version, or `undefined` if the name is not a known agent.
  */
-export function resolveAgent(name: AgentName, ver?: string) {
+export function resolveAgent(
+  name: AgentName,
+  ver?: string,
+): DetectResult | undefined {
   let agent: Agent | undefined
   let version = ver
   if (name === 'yarn' && ver && Number.parseInt(ver) > 1) {
@@ -195,6 +224,6 @@ export function resolveAgent(name: AgentName, ver?: string) {
   }
 }
 
-function isMetadataYarnClassic(metadataPath: string) {
+function isMetadataYarnClassic(metadataPath: string): boolean {
   return metadataPath.endsWith('.yarn_integrity')
 }

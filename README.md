@@ -53,7 +53,12 @@ The order of the strategies can also be changed to prioritize one strategy over 
 import { detect } from 'package-manager-detector/detect'
 
 const pm = await detect({
-  strategies: ['install-metadata', 'lockfile', 'packageManager-field', 'devEngines-field']
+  strategies: [
+    'install-metadata',
+    'lockfile',
+    'packageManager-field',
+    'devEngines-field'
+  ]
 })
 ```
 

@@ -42,22 +42,24 @@
   ],
   "scripts": {
     "prepublishOnly": "npm run build",
-    "build": "unbuild",
-    "stub": "unbuild --stub",
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "release": "bumpp",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
-    "test": "vitest"
+    "test": "vitest --coverage"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^9.5.1",
+    "@antfu/eslint-config": "^10.0.0",
+    "@arethetypeswrong/core": "^0.18.1",
     "@types/node": "^26.6.4",
+    "@vitest/coverage-v8": "^5.1.2",
     "bumpp": "^12.3.0",
-    "eslint": "^10.12.0",
-    "tsnapi": "^1.5.0",
+    "eslint": "^10.16.0",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.7",
+    "tsnapi": "^1.6.1",
     "typescript": "^6.0.3",
-    "unbuild": "^3.6.1",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   }
 }

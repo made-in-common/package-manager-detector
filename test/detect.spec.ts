@@ -1,11 +1,11 @@
 import type { MockInstance } from 'vitest'
-import type { DetectOptions } from '../src'
+import type { DetectOptions } from '../src/index.ts'
 import { readdirSync, statSync } from 'node:fs'
-import { cp, mkdir, mkdtemp } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { detect } from '../src'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { detect, getUserAgent, resolveAgent } from '../src/detect.ts'
 
 let basicLog: MockInstance, errorLog: MockInstance, warnLog: MockInstance, infoLog: MockInstance
 
@@ -30,7 +30,12 @@ afterAll(() => {
   vi.resetAllMocks()
 })
 
-const fixtures = ['lockfile', 'packager', 'dev-engines', 'install-metadata']
+const fixtures = [
+  'lockfile',
+  'packager',
+  'dev-engines',
+  'install-metadata',
+]
 
 fixtures.forEach(fixture => describe(fixture, () => {
   const fixtureDirs = getFixtureDirs(fixture)
@@ -38,7 +43,14 @@ fixtures.forEach(fixture => describe(fixture, () => {
   fixtureDirs.forEach((dir) => {
     let options: DetectOptions | undefined
     if (fixture === 'install-metadata') {
-      options = { strategies: ['install-metadata', 'lockfile', 'packageManager-field', 'devEngines-field'] }
+      options = {
+        strategies: [
+          'install-metadata',
+          'lockfile',
+          'packageManager-field',
+          'devEngines-field',
+        ],
+      }
     }
     it(dir, detectTest(fixture, dir, options))
   })
@@ -165,6 +177,102 @@ describe('packageJsonParser', () => {
     expect(result).toMatchObject({
       name: 'pnpm',
       agent: 'pnpm',
+    })
+  })
+})
+
+describe('coverage for detect and resolveAgent', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+  it('returns null for unknown user agent', () => {
+    vi.stubEnv('npm_config_user_agent', 'unknown/1.0.0 npm/? node/v22.0.0 linux x64')
+    expect(getUserAgent()).toBeNull()
+  })
+  // Line 84: rush.json with lockfile strategy
+  it('detects pnpm-rush when rush.json exists', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(path.join(cwd, 'rush.json'), '{}')
+
+    const result = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['lockfile'],
+    })
+
+    expect(result).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
+  })
+
+  // Line 92: lockfile present without packageManager in package.json
+  it('returns parsed packageManager result when both lockfile and package.json exist', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(path.join(cwd, 'pnpm-lock.yaml'), '')
+    await writeFile(
+      path.join(cwd, 'package.json'),
+      JSON.stringify({ packageManager: 'pnpm@9.12.1' }),
+    )
+
+    const result = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['lockfile'],
+    })
+
+    expect(result).toEqual({
+      name: 'pnpm',
+      agent: 'pnpm',
+      version: '9.12.1',
+    })
+  })
+
+  it('falls back to lockfile agent when package.json has no packageManager', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(path.join(cwd, 'pnpm-lock.yaml'), '')
+    await writeFile(path.join(cwd, 'package.json'), JSON.stringify({ name: 'demo' }))
+
+    const result = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['lockfile'],
+    })
+
+    expect(result).toEqual({ name: 'pnpm', agent: 'pnpm' })
+  })
+
+  // Line 169: unknown agent with onUnknown and without onUnknown
+  it('handles unknown packageManager with and without onUnknown', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(
+      path.join(cwd, 'package.json'),
+      JSON.stringify({ packageManager: 'custom-pm@1.2.3' }),
+    )
+
+    const onUnknown = vi.fn(() => ({ name: 'npm' as const, agent: 'npm' as const }))
+    const withCallback = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['packageManager-field'],
+      onUnknown,
+    })
+
+    expect(onUnknown).toHaveBeenCalledWith('custom-pm@1.2.3')
+    expect(withCallback).toEqual({ name: 'npm', agent: 'npm' })
+
+    const withoutCallback = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['packageManager-field'],
+    })
+
+    expect(withoutCallback).toBeNull()
+  })
+
+  // Line 189: branch AGENTS.includes(name) in resolveAgent
+  it('resolves standard agents without special version overrides', () => {
+    expect(resolveAgent('npm', '10.9.0')).toEqual({
+      name: 'npm',
+      agent: 'npm',
+      version: '10.9.0',
     })
   })
 })
