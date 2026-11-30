@@ -314,7 +314,7 @@ describe('coverage for detect and resolveAgent', () => {
     const result = await detect({
       cwd,
       stopDir: cwd,
-      strategies: ['lockfile'],
+      strategies: ['rush'],
     })
 
     expect(result).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
@@ -332,7 +332,7 @@ describe('coverage for detect and resolveAgent', () => {
     const result = await detect({
       cwd,
       stopDir: cwd,
-      strategies: ['lockfile'],
+      strategies: ['packageManager-field', 'lockfile'],
     })
 
     expect(result).toEqual({
