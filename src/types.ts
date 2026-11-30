@@ -63,15 +63,16 @@ export interface DetectOptions {
    * upwards from the `cwd`.
    *
    * - `'rush'`: Look up for a `rush.json` file (Rush monorepos wrapping pnpm).
-   * - `'lockfile'`: Look up for lock files.
+   * - `'lockfile'`: Look up for `rush.json` and lock files. When one is found, the
+   *   `packageManager` or `devEngines.packageManager` field in package.json is used
+   *   to resolve the version (e.g. `yarn@berry`).
    * - `'packageManager-field'`: Look up for the `packageManager` field in package.json.
    * - `'devEngines-field'`: Look up for the `devEngines.packageManager` field in package.json.
    * - `'install-metadata'`: Look up for installation metadata added by package managers.
    *
-   * Every strategy is independent: a strategy that finds nothing falls through
-   * to the next one instead of stopping the lookup.
+   * A strategy that finds nothing falls through to the next one.
    *
-   * @default ['rush', 'packageManager-field', 'devEngines-field', 'lockfile']
+   * @default ['lockfile', 'packageManager-field', 'devEngines-field']
    */
   strategies?: readonly DetectStrategy[]
   /**

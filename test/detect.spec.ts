@@ -189,10 +189,23 @@ async function createProject(files: Record<string, string>) {
 }
 
 describe('strategy independence', () => {
-  it('lockfile only looks at lock files', async () => {
+  it('lockfile resolves the version from package.json, like before', async () => {
+    const cwd = await createProject({
+      'yarn.lock': '',
+      'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
+    })
+
+    expect(await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['lockfile'],
+    })).toEqual({ name: 'yarn', agent: 'yarn@berry', version: 'berry' })
+  })
+
+  it('lockfile falls back to the lock file name without package.json fields', async () => {
     const cwd = await createProject({
       'pnpm-lock.yaml': '',
-      'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
+      'package.json': JSON.stringify({ name: 'p' }),
     })
 
     expect(await detect({
@@ -230,7 +243,7 @@ describe('strategy independence', () => {
     })).toBe(null)
   })
 
-  it('rush is a standalone strategy', async () => {
+  it('rush works on its own and inside lockfile', async () => {
     const cwd = await createProject({
       'rush.json': '{}',
       'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }),
@@ -240,11 +253,16 @@ describe('strategy independence', () => {
     expect(await detect({
       cwd,
       stopDir: cwd,
+      strategies: ['rush'],
+    })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
+    expect(await detect({
+      cwd,
+      stopDir: cwd,
       strategies: ['lockfile'],
-    })).toBe(null)
+    })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
   })
 
-  it('default strategies still prefer the packageManager field over a lock file', async () => {
+  it('default strategies prefer the packageManager field over a lock file', async () => {
     const cwd = await createProject({
       'pnpm-lock.yaml': '',
       'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
@@ -319,7 +337,7 @@ describe('coverage for detect and resolveAgent', () => {
     const result = await detect({
       cwd,
       stopDir: cwd,
-      strategies: ['rush'],
+      strategies: ['lockfile'],
     })
 
     expect(result).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
@@ -337,7 +355,7 @@ describe('coverage for detect and resolveAgent', () => {
     const result = await detect({
       cwd,
       stopDir: cwd,
-      strategies: ['packageManager-field', 'lockfile'],
+      strategies: ['lockfile'],
     })
 
     expect(result).toEqual({
