@@ -51,7 +51,7 @@ export type DetectStrategy = "lockfile" | "packageManager-field" | "devEngines-f
 // #region Functions
 export declare function constructCommand(_: AgentCommandValue, _: string[]): ResolvedCommand | null;
 export declare function detect(_?: DetectOptions): Promise<DetectResult | null>;
-export declare function getUserAgent(): AgentName | null;
+export declare function getUserAgent(): Agent | null;
 export declare function resolveCommand(_: Agent, _: Command, _: string[], _?: ResolveCommandOptions): ResolvedCommand | null;
 // #endregion
 
