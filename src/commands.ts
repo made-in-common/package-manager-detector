@@ -1,4 +1,11 @@
-import type { Agent, AgentCommands, AgentCommandValue, Command, ResolveCommandOptions, ResolvedCommand } from './types'
+import type {
+  Agent,
+  AgentCommands,
+  AgentCommandValue,
+  Command,
+  ResolveCommandOptions,
+  ResolvedCommand,
+} from './types.ts'
 
 /**
  * Split `run` arguments around the script name for package managers that
@@ -20,22 +27,41 @@ export function splitRunArgs(args: string[], valueFlags: string[] = []): {
   after: string[]
 } {
   for (let i = 0; i < args.length; i++) {
-    if (args[i].startsWith('-'))
+    if (args[i].startsWith('-')) {
       continue
-    if (i > 0 && valueFlags.includes(args[i - 1]))
+    }
+    if (i > 0 && valueFlags.includes(args[i - 1])) {
       continue
-    return { before: args.slice(0, i), script: args[i], after: args.slice(i + 1) }
+    }
+    return {
+      before: args.slice(0, i),
+      script: args[i],
+      after: args.slice(i + 1),
+    }
   }
   return { before: args, script: undefined, after: [] }
 }
 
-function dashDashArg(agent: string, agentCommand: string, valueFlags: string[] = []) {
+function dashDashArg(
+  agent: string,
+  agentCommand: string,
+  valueFlags: string[] = [],
+): (args: string[]) => string[] {
   return (args: string[]) => {
     const { before, script, after } = splitRunArgs(args, valueFlags)
-    if (script === undefined)
+    if (script === undefined) {
       return [agent, agentCommand, ...before]
-    if (after.length > 0)
-      return [agent, agentCommand, ...before, script, '--', ...after]
+    }
+    if (after.length > 0) {
+      return [
+        agent,
+        agentCommand,
+        ...before,
+        script,
+        '--',
+        ...after,
+      ]
+    }
     return [agent, agentCommand, ...before, script]
   }
 }
@@ -62,7 +88,12 @@ const yarn: AgentCommands = {
   'agent': ['yarn', 0],
   'run': ['yarn', 'run', 0],
   'install': ['yarn', 'install', 0],
-  'frozen': ['yarn', 'install', '--frozen-lockfile', 0],
+  'frozen': [
+    'yarn',
+    'install',
+    '--frozen-lockfile',
+    0,
+  ],
   'global': ['yarn', 'global', 'add', 0],
   'add': ['yarn', 'add', 0],
   'upgrade': ['yarn', 'upgrade', 0],
@@ -118,7 +149,12 @@ const bun: AgentCommands = {
   'agent': ['bun', 0],
   'run': ['bun', 'run', 0],
   'install': ['bun', 'install', 0],
-  'frozen': ['bun', 'install', '--frozen-lockfile', 0],
+  'frozen': [
+    'bun',
+    'install',
+    '--frozen-lockfile',
+    0,
+  ],
   'global': ['bun', 'add', '-g', 0],
   'add': ['bun', 'add', 0],
   'upgrade': ['bun', 'update', 0],
@@ -135,7 +171,12 @@ const aube: AgentCommands = {
   'agent': ['aube', 0],
   'run': ['aube', 'run', 0],
   'install': ['aube', 'install', 0],
-  'frozen': ['aube', 'install', '--frozen-lockfile', 0],
+  'frozen': [
+    'aube',
+    'install',
+    '--frozen-lockfile',
+    0,
+  ],
   'global': ['aube', 'add', '-g', 0],
   'add': ['aube', 'add', 0],
   'upgrade': ['aube', 'update', 0],
@@ -150,10 +191,16 @@ const aube: AgentCommands = {
 
 // `deno add` rejects bare package names, so prefix them with `npm:` to match
 // other agents, unless already prefixed or the caller picked a registry flag.
-function denoAdd(args: string[]) {
+function denoAdd(args: string[]): string[] {
   if (args.includes('--npm') || args.includes('--jsr'))
     return ['deno', 'add', ...args]
-  return ['deno', 'add', ...args.map(arg => arg.startsWith('-') || arg.includes(':') ? arg : `npm:${arg}`)]
+  return [
+    'deno',
+    'add',
+    ...args.map(arg => arg.startsWith('-') || arg.includes(':')
+      ? arg
+      : `npm:${arg}`),
+  ]
 }
 
 const deno: AgentCommands = {
@@ -181,7 +228,12 @@ const nub: AgentCommands = {
   'agent': ['nub', 0],
   'run': ['nub', 'run', 0],
   'install': ['nub', 'install', 0],
-  'frozen': ['nub', 'install', '--frozen-lockfile', 0],
+  'frozen': [
+    'nub',
+    'install',
+    '--frozen-lockfile',
+    0,
+  ],
   'global': ['nub', 'add', '-g', 0],
   'add': ['nub', 'add', 0],
   'upgrade': ['nub', 'update', 0],
@@ -200,7 +252,12 @@ const upm: AgentCommands = {
   'agent': ['upm', 0],
   'run': ['upm', 'run', 0],
   'install': ['upm', 'install', 0],
-  'frozen': ['upm', 'install', '--frozen-lockfile', 0],
+  'frozen': [
+    'upm',
+    'install',
+    '--frozen-lockfile',
+    0,
+  ],
   'global': null,
   'add': ['upm', 'add', 0],
   'upgrade': null,
@@ -213,13 +270,13 @@ const upm: AgentCommands = {
   'why': null,
 }
 
-export const COMMANDS = {
+export const COMMANDS: Record<Agent, AgentCommands> = {
   'npm': npm,
   'yarn': yarn,
   'yarn@berry': yarnBerry,
   'pnpm': pnpm,
   // pnpm v6.x or below
-  'pnpm@6': <AgentCommands>{
+  'pnpm@6': {
     ...pnpm,
     run: dashDashArg('pnpm', 'run', ['-F', '--filter']),
   },
@@ -229,7 +286,7 @@ export const COMMANDS = {
   'deno': deno,
   'nub': nub,
   'upm': upm,
-} satisfies Record<Agent, AgentCommands>
+}
 
 const WORKSPACE_ROOT_CHECK_COMMANDS: Partial<Record<Agent, Command[]>> = {
   'yarn': ['add', 'uninstall'],
@@ -241,19 +298,45 @@ const WORKSPACE_ROOT_CHECK_COMMANDS: Partial<Record<Agent, Command[]>> = {
 // yarn (env/config only), aube (env/config only) and pnpm@6 have no CLI flag for this.
 const MINIMUM_RELEASE_AGE_FLAGS: Partial<Record<Agent, { commands: Command[], flag: (minutes: number) => string }>> = {
   'npm': {
-    commands: ['install', 'add', 'upgrade', 'global', 'execute'],
+    commands: [
+      'install',
+      'add',
+      'upgrade',
+      'global',
+      'execute',
+    ],
     flag: minutes => `--min-release-age=${minutes / 1440}`,
   },
   'pnpm': {
-    commands: ['install', 'add', 'upgrade', 'upgrade-interactive', 'global', 'execute'],
+    commands: [
+      'install',
+      'add',
+      'upgrade',
+      'upgrade-interactive',
+      'global',
+      'execute',
+    ],
     flag: minutes => `--config.minimum-release-age=${minutes}`,
   },
   'pnpm-rush': {
-    commands: ['install', 'add', 'upgrade', 'upgrade-interactive', 'global', 'execute'],
+    commands: [
+      'install',
+      'add',
+      'upgrade',
+      'upgrade-interactive',
+      'global',
+      'execute',
+    ],
     flag: minutes => `--config.minimum-release-age=${minutes}`,
   },
   'bun': {
-    commands: ['install', 'add', 'upgrade', 'upgrade-interactive', 'global'],
+    commands: [
+      'install',
+      'add',
+      'upgrade',
+      'upgrade-interactive',
+      'global',
+    ],
     flag: minutes => `--minimum-release-age=${minutes * 60}`,
   },
   'deno': {
@@ -261,7 +344,14 @@ const MINIMUM_RELEASE_AGE_FLAGS: Partial<Record<Agent, { commands: Command[], fl
     flag: minutes => `--minimum-dependency-age=${minutes}`,
   },
   'nub': {
-    commands: ['install', 'add', 'upgrade', 'upgrade-interactive', 'global', 'execute'],
+    commands: [
+      'install',
+      'add',
+      'upgrade',
+      'upgrade-interactive',
+      'global',
+      'execute',
+    ],
     flag: minutes => `--minimum-release-age=${minutes}`,
   },
   'upm': {
@@ -288,11 +378,16 @@ const MINIMUM_RELEASE_AGE_FLAGS: Partial<Record<Agent, { commands: Command[], fl
  */
 export function resolveCommand(agent: Agent, command: Command, args: string[], options: ResolveCommandOptions = {}): ResolvedCommand | null {
   const value = COMMANDS[agent][command] as AgentCommandValue
-  if (options.ignoreWorkspaceRootCheck && WORKSPACE_ROOT_CHECK_COMMANDS[agent]?.includes(command))
+  if (options.ignoreWorkspaceRootCheck && WORKSPACE_ROOT_CHECK_COMMANDS[agent]?.includes(command)) {
     args = ['--ignore-workspace-root-check', ...args]
+  }
   const releaseAge = MINIMUM_RELEASE_AGE_FLAGS[agent]
-  if (options.minimumReleaseAge != null && releaseAge?.commands.includes(command))
-    args = [releaseAge.flag(options.minimumReleaseAge), ...args]
+  if (options.minimumReleaseAge != null && releaseAge?.commands.includes(command)) {
+    args = [
+      releaseAge.flag(options.minimumReleaseAge),
+      ...args,
+    ]
+  }
   return constructCommand(value, args)
 }
 
@@ -303,14 +398,16 @@ export function resolveCommand(agent: Agent, command: Command, args: string[], o
  * @returns {ResolvedCommand} The resolved command or `null` if the command is `null`.
  */
 export function constructCommand(value: AgentCommandValue, args: string[]): ResolvedCommand | null {
-  if (value == null)
+  if (value == null) {
     return null
+  }
 
   const list = typeof value === 'function'
     ? value(args)
     : value.flatMap((v) => {
-        if (typeof v === 'number')
+        if (typeof v === 'number') {
           return args
+        }
         return [v]
       })
 
