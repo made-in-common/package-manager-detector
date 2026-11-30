@@ -1,4 +1,4 @@
-import type { Agent } from '../src'
+import type { Agent } from '../src/index.ts'
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, resolveCommand, splitRunArgs } from '../src/commands'
 
@@ -35,9 +35,20 @@ Object.entries(COMMANDS)
 
 describe('deno add', () => {
   it('prefixes bare package names with `npm:`', () => {
-    expect(resolveCommand('deno', 'add', ['-D', 'vite', 'jsr:@std/path', 'npm:@antfu/ni'])).toEqual({
+    expect(resolveCommand('deno', 'add', [
+      '-D',
+      'vite',
+      'jsr:@std/path',
+      'npm:@antfu/ni',
+    ])).toEqual({
       command: 'deno',
-      args: ['add', '-D', 'npm:vite', 'jsr:@std/path', 'npm:@antfu/ni'],
+      args: [
+        'add',
+        '-D',
+        'npm:vite',
+        'jsr:@std/path',
+        'npm:@antfu/ni',
+      ],
     })
   })
 
@@ -96,7 +107,11 @@ describe('splitRunArgs', () => {
   })
 
   it('returns no script when every arg is a flag', () => {
-    expect(splitRunArgs(['--help'])).toEqual({ before: ['--help'], script: undefined, after: [] })
+    expect(splitRunArgs(['--help'])).toEqual({
+      before: ['--help'],
+      script: undefined,
+      after: [],
+    })
   })
 
   it('returns no script for empty args', () => {
@@ -107,48 +122,112 @@ describe('splitRunArgs', () => {
 describe('npm run workspace flag handling', () => {
   it('keeps `-w <value>` together with the script name (no unwanted `--`)', () => {
     const resolved = resolveCommand('npm', 'run', ['-w', 'packages/foo', 'test'])
-    expect(resolved).toEqual({ command: 'npm', args: ['run', '-w', 'packages/foo', 'test'] })
+    expect(resolved).toEqual({
+      command: 'npm',
+      args: ['run', '-w', 'packages/foo', 'test'],
+    })
   })
 
   it('keeps `--workspace <value>` together with the script name', () => {
     const resolved = resolveCommand('npm', 'run', ['--workspace', 'packages/foo', 'test'])
-    expect(resolved).toEqual({ command: 'npm', args: ['run', '--workspace', 'packages/foo', 'test'] })
+    expect(resolved).toEqual({
+      command: 'npm',
+      args: [
+        'run',
+        '--workspace',
+        'packages/foo',
+        'test',
+      ],
+    })
   })
 
   it('passes script args after the script through `--`', () => {
-    const resolved = resolveCommand('npm', 'run', ['-w', 'packages/foo', 'test', '--grep', 'bar'])
+    const resolved = resolveCommand('npm', 'run', [
+      '-w',
+      'packages/foo',
+      'test',
+      '--grep',
+      'bar',
+    ])
     expect(resolved).toEqual({
       command: 'npm',
-      args: ['run', '-w', 'packages/foo', 'test', '--', '--grep', 'bar'],
+      args: [
+        'run',
+        '-w',
+        'packages/foo',
+        'test',
+        '--',
+        '--grep',
+        'bar',
+      ],
     })
   })
 
   it('still supports `-w=<value>` form', () => {
     const resolved = resolveCommand('npm', 'run', ['-w=packages/foo', 'test'])
-    expect(resolved).toEqual({ command: 'npm', args: ['run', '-w=packages/foo', 'test'] })
+    expect(resolved).toEqual({
+      command: 'npm',
+      args: ['run', '-w=packages/foo', 'test'],
+    })
   })
 
   it('handles a boolean flag like `--if-present` before the script', () => {
     const resolved = resolveCommand('npm', 'run', ['--if-present', 'test'])
-    expect(resolved).toEqual({ command: 'npm', args: ['run', '--if-present', 'test'] })
+    expect(resolved).toEqual({
+      command: 'npm',
+      args: ['run', '--if-present', 'test'],
+    })
   })
 })
 
 describe('pnpm@6 run filter flag handling', () => {
   it('keeps `-F <value>` together with the script name', () => {
     const resolved = resolveCommand('pnpm@6', 'run', ['-F', 'packages/foo', 'test'])
-    expect(resolved).toEqual({ command: 'pnpm', args: ['run', '-F', 'packages/foo', 'test'] })
+    expect(resolved).toEqual({
+      command: 'pnpm',
+      args: ['run', '-F', 'packages/foo', 'test'],
+    })
   })
 })
 
 describe('ignoreWorkspaceRootCheck option', () => {
   it.each([
-    ['pnpm', 'add', 'pnpm', ['add', '--ignore-workspace-root-check', 'vite']],
-    ['pnpm', 'uninstall', 'pnpm', ['remove', 'vite']],
-    ['yarn', 'add', 'yarn', ['add', '--ignore-workspace-root-check', 'vite']],
-    ['yarn', 'uninstall', 'yarn', ['remove', '--ignore-workspace-root-check', 'vite']],
-    ['yarn@berry', 'add', 'yarn', ['add', 'vite']],
-    ['npm', 'add', 'npm', ['i', 'vite']],
+    [
+      'pnpm',
+      'add',
+      'pnpm',
+      ['add', '--ignore-workspace-root-check', 'vite'],
+    ],
+    [
+      'pnpm',
+      'uninstall',
+      'pnpm',
+      ['remove', 'vite'],
+    ],
+    [
+      'yarn',
+      'add',
+      'yarn',
+      ['add', '--ignore-workspace-root-check', 'vite'],
+    ],
+    [
+      'yarn',
+      'uninstall',
+      'yarn',
+      ['remove', '--ignore-workspace-root-check', 'vite'],
+    ],
+    [
+      'yarn@berry',
+      'add',
+      'yarn',
+      ['add', 'vite'],
+    ],
+    [
+      'npm',
+      'add',
+      'npm',
+      ['i', 'vite'],
+    ],
   ] as const)('resolves %s %s', (agent, cmd, command, args) => {
     expect(resolveCommand(agent, cmd, ['vite'], { ignoreWorkspaceRootCheck: true })).toEqual({ command, args })
   })
@@ -156,17 +235,92 @@ describe('ignoreWorkspaceRootCheck option', () => {
 
 describe('minimumReleaseAge option', () => {
   it.each([
-    ['npm', 'add', 'npm', ['i', '--min-release-age=3', 'vite']],
-    ['npm', 'frozen', 'npm', ['ci', 'vite']],
-    ['pnpm', 'execute', 'pnpm', ['dlx', '--config.minimum-release-age=4320', 'vite']],
-    ['bun', 'add', 'bun', ['add', '--minimum-release-age=259200', 'vite']],
-    ['bun', 'execute', 'bun', ['x', 'vite']],
-    ['deno', 'add', 'deno', ['add', '--minimum-dependency-age=4320', 'npm:vite']],
-    ['nub', 'execute', 'nubx', ['--minimum-release-age=4320', 'vite']],
-    ['upm', 'install', 'upm', ['install', '--min-release-age=3', 'vite']],
-    ['yarn@berry', 'add', 'yarn', ['add', 'vite']],
-    ['pnpm@6', 'add', 'pnpm', ['add', 'vite']],
+    [
+      'npm',
+      'add',
+      'npm',
+      ['i', '--min-release-age=3', 'vite'],
+    ],
+    [
+      'npm',
+      'frozen',
+      'npm',
+      ['ci', 'vite'],
+    ],
+    [
+      'pnpm',
+      'execute',
+      'pnpm',
+      ['dlx', '--config.minimum-release-age=4320', 'vite'],
+    ],
+    [
+      'bun',
+      'add',
+      'bun',
+      ['add', '--minimum-release-age=259200', 'vite'],
+    ],
+    [
+      'bun',
+      'execute',
+      'bun',
+      ['x', 'vite'],
+    ],
+    [
+      'deno',
+      'add',
+      'deno',
+      ['add', '--minimum-dependency-age=4320', 'npm:vite'],
+    ],
+    [
+      'nub',
+      'execute',
+      'nubx',
+      ['--minimum-release-age=4320', 'vite'],
+    ],
+    [
+      'upm',
+      'install',
+      'upm',
+      ['install', '--min-release-age=3', 'vite'],
+    ],
+    [
+      'yarn@berry',
+      'add',
+      'yarn',
+      ['add', 'vite'],
+    ],
+    [
+      'pnpm@6',
+      'add',
+      'pnpm',
+      ['add', 'vite'],
+    ],
   ] as const)('resolves %s %s', (agent, cmd, command, args) => {
     expect(resolveCommand(agent, cmd, ['vite'], { minimumReleaseAge: 3 * 24 * 60 })).toEqual({ command, args })
+  })
+})
+
+describe('commands coverage cases', () => {
+  // Line 53: args without script name (only flags / flag values)
+  it('handles run commands with flags and no script name', () => {
+    expect(resolveCommand('npm', 'run', ['-w', 'my-pkg'])).toEqual({
+      command: 'npm',
+      args: ['run', '-w', 'my-pkg'],
+    })
+
+    expect(resolveCommand('yarn', 'execute-local', [])).toEqual({
+      command: 'yarn',
+      args: ['exec'],
+    })
+  })
+
+  // Line 330: command not supported (`null`) in an agent
+  it('applies minimumReleaseAge flag for pnpm-rush', () => {
+    expect(resolveCommand('pnpm-rush', 'add', ['vitest'], {
+      minimumReleaseAge: 1440,
+    })).toEqual({
+      command: 'rush-pnpm',
+      args: ['add', '--config.minimum-release-age=1440', 'vitest'],
+    })
   })
 })

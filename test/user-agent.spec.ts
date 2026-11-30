@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getUserAgent } from '../src/detect'
+import { getUserAgent } from '../src/detect.ts'
 
 describe('get user agent', () => {
   beforeEach(() => {
@@ -22,5 +22,10 @@ describe('get user agent', () => {
       )
       expect(getUserAgent()).toBe(agent)
     })
+  })
+
+  it('returns null when npm_config_user_agent is not set', () => {
+    vi.stubEnv('npm_config_user_agent', '')
+    expect(getUserAgent()).toBeNull()
   })
 })

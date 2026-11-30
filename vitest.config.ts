@@ -4,8 +4,10 @@ import { defineConfig } from 'vitest/config'
 // Disable global ni config in test to make the results more predictable
 process.env.NI_CONFIG_FILE = 'false'
 
-export default defineConfig({
+const config: ReturnType<typeof defineConfig> = defineConfig({
   test: {
-    globalSetup: ['test/globalSetup.ts'],
+    globalSetup: ['./test/globalSetup.ts'],
   },
 })
+
+export default config
