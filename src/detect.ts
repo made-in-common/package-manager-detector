@@ -4,10 +4,12 @@ import path from 'node:path'
 import process from 'node:process'
 import { AGENTS, INSTALL_METADATA, LOCKS } from './constants'
 
-async function pathExists(path: string, type: 'file' | 'dir') {
+async function pathExists(path: string, type: 'file' | 'dir'): Promise<boolean> {
   try {
     const stat = await fs.stat(path)
-    return type === 'file' ? stat.isFile() : stat.isDirectory()
+    return type === 'file'
+      ? stat.isFile()
+      : stat.isDirectory()
   }
   catch {
     return false
@@ -26,10 +28,12 @@ export function getUserAgent(): AgentName | null {
   }
 
   const name = userAgent.split('/')[0] as AgentName
-  return AGENTS.includes(name) ? name : null
+  return AGENTS.includes(name)
+    ? name
+    : null
 }
 
-function* lookup(cwd: string = process.cwd()): Generator<string> {
+function* lookup(cwd: string = process.cwd()): Generator<string, undefined, void> {
   let directory = path.resolve(cwd)
   const { root } = path.parse(directory)
 
@@ -44,8 +48,9 @@ async function parsePackageJson(
   filepath: string,
   options: DetectOptions,
 ): Promise<DetectResult | null> {
-  if (!filepath || !(await pathExists(filepath, 'file')))
+  if (!filepath || !(await pathExists(filepath, 'file'))) {
     return null
+  }
 
   return await handlePackageManager(filepath, options)
 }
@@ -84,10 +89,12 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
             if (await pathExists(path.join(directory, lock), 'file')) {
               const name = LOCKS[lock]
               const result = await parsePackageJson(path.join(directory, 'package.json'), options)
-              if (result)
+              if (result) {
                 return result
-              else
+              }
+              else {
                 return { name, agent: name }
+              }
             }
           }
           break
@@ -96,18 +103,23 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
         case 'devEngines-field': {
           // Look up for package.json
           const result = await parsePackageJson(path.join(directory, 'package.json'), options)
-          if (result)
+          if (result) {
             return result
+          }
           break
         }
         case 'install-metadata': {
           // Look up for installation metadata files
           for (const metadata of Object.keys(INSTALL_METADATA)) {
-            const fileOrDir = metadata.endsWith('/') ? 'dir' : 'file'
+            const fileOrDir = metadata.endsWith('/')
+              ? 'dir'
+              : 'file'
             if (await pathExists(path.join(directory, metadata), fileOrDir)) {
               const name = INSTALL_METADATA[metadata]
               const agent = name === 'yarn'
-                ? isMetadataYarnClassic(metadata) ? 'yarn' : 'yarn@berry'
+                ? isMetadataYarnClassic(metadata)
+                  ? 'yarn'
+                  : 'yarn@berry'
                 : name
               return { name, agent }
             }
@@ -118,23 +130,45 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
     }
 
     // Stop the traversing if the stop directory is reached
-    if (stopDir?.(directory))
+    if (stopDir?.(directory)) {
       break
+    }
   }
 
   return null
 }
 
-function getNameAndVer(pkg: { packageManager?: string, devEngines?: { packageManager?: { name?: string, version?: string } } }) {
-  const handelVer = (version: string | undefined) => version?.match(/\d+(\.\d+){0,2}/)?.[0] ?? version
+/**
+ * Extracts the `major[.minor[.patch]]` part of a version string, e.g. `^9.12.1+sha512.abc` becomes `9.12.1`.
+ * @param version The raw version, as found in `packageManager` or `devEngines.packageManager.version`.
+ * @returns The extracted version, or the input unchanged if it contains no numeric version.
+ */
+export function normalizeAgentVersion(version: string | undefined): string | undefined {
+  return version?.match(/\d+(\.\d+){0,2}/)?.[0] ?? version
+}
+
+function getNameAndVer(
+  pkg: {
+    packageManager?: string
+    devEngines?: {
+      packageManager?: {
+        name?: string
+        version?: string
+      }
+    }
+  },
+): { name: string, ver: string | undefined } | undefined {
   if (typeof pkg.packageManager === 'string') {
     const [name, ver] = pkg.packageManager.replace(/^\^/, '').split('@')
-    return { name, ver: handelVer(ver) }
+    return {
+      name,
+      ver: normalizeAgentVersion(ver),
+    }
   }
   if (typeof pkg.devEngines?.packageManager?.name === 'string') {
     return {
       name: pkg.devEngines.packageManager.name,
-      ver: handelVer(pkg.devEngines.packageManager.version),
+      ver: normalizeAgentVersion(pkg.devEngines.packageManager.version),
     }
   }
   return undefined
@@ -143,7 +177,7 @@ function getNameAndVer(pkg: { packageManager?: string, devEngines?: { packageMan
 async function handlePackageManager(
   filepath: string,
   options: DetectOptions,
-) {
+): Promise<DetectResult | null> {
   // read `packageManager` field in package.json using an optional custom parser
   try {
     const content = await fs.readFile(filepath, 'utf8')
@@ -151,35 +185,45 @@ async function handlePackageManager(
       ? await options.packageJsonParser(content, filepath)
       : JSON.parse(content)
 
-    let agent: Agent | undefined
     const nameAndVer = getNameAndVer(pkg)
     if (nameAndVer) {
-      const name = nameAndVer.name as AgentName
-      const ver = nameAndVer.ver
-      let version = ver
-      if (name === 'yarn' && ver && Number.parseInt(ver) > 1) {
-        agent = 'yarn@berry'
-        // the version in packageManager isn't the actual yarn package version
-        version = 'berry'
-        return { name, agent, version }
-      }
-      else if (name === 'pnpm' && ver && Number.parseInt(ver) < 7) {
-        agent = 'pnpm@6'
-        return { name, agent, version }
-      }
-      else if (AGENTS.includes(name)) {
-        agent = name as Agent
-        return { name, agent, version }
-      }
-      else {
-        return options.onUnknown?.(pkg.packageManager) ?? null
-      }
+      return resolveAgent(nameAndVer.name as AgentName, nameAndVer.ver) ?? options.onUnknown?.(pkg.packageManager) ?? null
     }
   }
   catch { }
   return null
 }
 
-function isMetadataYarnClassic(metadataPath: string) {
+/**
+ * Resolves the agent for a package manager name and version, e.g. to pass to `resolveCommand` without running `detect`.
+ *
+ * Yarn above v1 resolves to `yarn@berry` (with version `berry`) and pnpm below v7 to `pnpm@6`.
+ * @param name The package manager name.
+ * @param ver The package manager version, see `normalizeAgentVersion`.
+ * @returns The resolved name, agent and version, or `undefined` if the name is not a known agent.
+ */
+export function resolveAgent(
+  name: AgentName,
+  ver?: string,
+): DetectResult | undefined {
+  let agent: Agent | undefined
+  let version = ver
+  if (name === 'yarn' && ver && Number.parseInt(ver) > 1) {
+    agent = 'yarn@berry'
+    // the version in packageManager isn't the actual yarn package version
+    version = 'berry'
+    return { name, agent, version }
+  }
+  else if (name === 'pnpm' && ver && Number.parseInt(ver) < 7) {
+    agent = 'pnpm@6'
+    return { name, agent, version }
+  }
+  else if (AGENTS.includes(name)) {
+    agent = name as Agent
+    return { name, agent, version }
+  }
+}
+
+function isMetadataYarnClassic(metadataPath: string): boolean {
   return metadataPath.endsWith('.yarn_integrity')
 }

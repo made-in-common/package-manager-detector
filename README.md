@@ -7,7 +7,7 @@
 
 Package manager detector is based on lock files, the `package.json` `packageManager` field, and installation metadata to detect the package manager used in a project.
 
-It supports `npm`, `yarn`, `pnpm`, `deno`, `bun`, `nub`, and `aube`.
+It supports `npm`, `yarn`, `pnpm`, `deno`, `bun`, `nub`, `aube`, and `upm`.
 
 ## Install
 
@@ -53,7 +53,12 @@ The order of the strategies can also be changed to prioritize one strategy over 
 import { detect } from 'package-manager-detector/detect'
 
 const pm = await detect({
-  strategies: ['install-metadata', 'lockfile', 'packageManager-field', 'devEngines-field']
+  strategies: [
+    'install-metadata',
+    'lockfile',
+    'packageManager-field',
+    'devEngines-field'
+  ]
 })
 ```
 
@@ -71,6 +76,7 @@ This package includes package manager agents and their corresponding commands fo
 - `'upgrade'` - upgrade dependencies
 - `'upgrade-interactive'` - upgrade dependencies interactively: not available for `npm`
 - `'dedupe'` - deduplicate dependencies with overlapping ranges: not available for `deno` and `bun`
+- `'why'` - show why a package is installed
 - `'execute'` - download & execute binary scripts
 - `'execute-local'` - execute binary scripts (from package locally installed)
 - `'run'` - run `package.json` scripts

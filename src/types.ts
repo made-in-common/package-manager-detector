@@ -1,5 +1,5 @@
-export type Agent = 'npm' | 'yarn' | 'yarn@berry' | 'pnpm' | 'pnpm@6' | 'pnpm-rush' | 'bun' | 'deno' | 'nub' | 'aube'
-export type AgentName = 'npm' | 'yarn' | 'pnpm' | 'bun' | 'deno' | 'nub' | 'aube'
+export type Agent = 'npm' | 'yarn' | 'yarn@berry' | 'pnpm' | 'pnpm@6' | 'pnpm-rush' | 'bun' | 'deno' | 'nub' | 'aube' | 'upm'
+export type AgentName = 'npm' | 'yarn' | 'pnpm' | 'bun' | 'deno' | 'nub' | 'aube' | 'upm'
 
 export type AgentCommandValue = (string | number)[] | ((args: string[]) => string[]) | null
 
@@ -13,6 +13,7 @@ export interface AgentCommands {
   'upgrade': AgentCommandValue
   'upgrade-interactive': AgentCommandValue
   'dedupe': AgentCommandValue
+  'why': AgentCommandValue
   'execute': AgentCommandValue
   'execute-local': AgentCommandValue
   'uninstall': AgentCommandValue
@@ -30,6 +31,22 @@ export interface ResolvedCommand {
    * Arguments for the CLI command, merged with user arguments.
    */
   args: string[]
+}
+
+export interface ResolveCommandOptions {
+  /**
+   * Pass `--ignore-workspace-root-check` to pnpm (`add`) and yarn v1 (`add`, `uninstall`).
+   * @default false
+   */
+  ignoreWorkspaceRootCheck?: boolean
+  /**
+   * Minimum age in minutes a package version must have before it can be installed,
+   * converted to each agent's own flag and unit.
+   *
+   * Applied to npm, pnpm, bun, deno, nub and upm on commands that resolve versions.
+   * Ignored for yarn, aube and pnpm@6, which have no CLI flag for it.
+   */
+  minimumReleaseAge?: number
 }
 
 export type DetectStrategy = 'lockfile' | 'packageManager-field' | 'devEngines-field' | 'install-metadata'
@@ -81,7 +98,7 @@ export interface DetectResult {
   /**
    * Agent name without the specifier.
    *
-   * Can be `npm`, `yarn`, `pnpm`, `bun`, `deno`, `nub`, or `aube`.
+   * Can be `npm`, `yarn`, `pnpm`, `bun`, `deno`, `nub`, `aube`, or `upm`.
    */
   name: AgentName
   /**
