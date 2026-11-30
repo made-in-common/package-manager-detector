@@ -52,7 +52,7 @@ export interface ResolveCommandOptions {
 /**
  * Name of a strategy that is built into the detector.
  */
-export type DetectStrategyName = 'rush' | 'lockfile' | 'packageManager-field' | 'devEngines-field' | 'install-metadata'
+export type DetectStrategy = 'rush' | 'lockfile' | 'packageManager-field' | 'devEngines-field' | 'install-metadata'
 
 /**
  * What a custom strategy receives when it is called.
@@ -92,8 +92,6 @@ export interface StrategyContext {
  */
 export type DetectStrategyFn = (context: StrategyContext) => DetectResult | null | undefined | Promise<DetectResult | null | undefined>
 
-export type DetectStrategy = DetectStrategyName | DetectStrategyFn
-
 export interface DetectOptions {
   /**
    * Current working directory to start looking up for package manager.
@@ -121,7 +119,7 @@ export interface DetectOptions {
    *
    * @default ['lockfile', 'packageManager-field', 'devEngines-field']
    */
-  strategies?: readonly DetectStrategy[]
+  strategies?: readonly (DetectStrategy | DetectStrategyFn)[]
   /**
    * Callback when unknown package manager from package.json.
    * @param packageManager - The `packageManager` value from package.json file.
