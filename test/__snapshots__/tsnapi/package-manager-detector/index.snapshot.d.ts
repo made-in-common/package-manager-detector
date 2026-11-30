@@ -20,7 +20,7 @@ export interface AgentCommands {
 }
 export interface DetectOptions {
   cwd?: string;
-  strategies?: DetectStrategy[];
+  strategies?: readonly DetectStrategy[];
   onUnknown?: (_: string) => DetectResult | null | undefined;
   stopDir?: string | ((_: string) => boolean);
   packageJsonParser?: (_: string, _: string) => any | Promise<any>;
@@ -60,14 +60,14 @@ export type DetectStrategyName = "rush" | "lockfile" | "packageManager-field" | 
 // #region Functions
 export declare function constructCommand(_: AgentCommandValue, _: string[]): ResolvedCommand | null;
 export declare function detect(_?: DetectOptions): Promise<DetectResult | null>;
-export declare function getUserAgent(): AgentName | null;
+export declare function getUserAgent(): Agent | null;
 export declare function resolveCommand(_: Agent, _: Command, _: string[], _?: ResolveCommandOptions): ResolvedCommand | null;
 // #endregion
 
 // #region Variables
 export declare const AGENTS: Agent[];
 export declare const COMMANDS: Record<Agent, AgentCommands>;
-export declare const DEFAULT_STRATEGIES: DetectStrategy[];
+export declare const DEFAULT_STRATEGIES: readonly DetectStrategy[];
 export declare const INSTALL_METADATA: Record<string, AgentName>;
 export declare const INSTALL_PAGE: Record<Agent, string>;
 export declare const LOCKS: Record<string, AgentName>;

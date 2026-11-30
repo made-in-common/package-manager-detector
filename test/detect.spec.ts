@@ -189,14 +189,28 @@ async function createProject(files: Record<string, string>) {
 }
 
 describe('strategy independence', () => {
-  it('lockfile only looks at lock files', async () => {
+  it('lockfile resolves the version from package.json, like before', async () => {
     const cwd = await createProject({
-      'pnpm-lock.yaml': '',
+      'yarn.lock': '',
       'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
     })
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
+      strategies: ['lockfile'],
+    })).toEqual({ name: 'yarn', agent: 'yarn@berry', version: 'berry' })
+  })
+
+  it('lockfile falls back to the lock file name without package.json fields', async () => {
+    const cwd = await createProject({
+      'pnpm-lock.yaml': '',
+      'package.json': JSON.stringify({ name: 'p' }),
+    })
+
+    expect(await detect({
+      cwd,
+      stopDir: cwd,
       strategies: ['lockfile'],
     })).toEqual({ name: 'pnpm', agent: 'pnpm' })
   })
@@ -212,6 +226,7 @@ describe('strategy independence', () => {
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
       strategies: ['packageManager-field'],
     })).toBe(null)
   })
@@ -223,30 +238,37 @@ describe('strategy independence', () => {
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
       strategies: ['devEngines-field'],
     })).toBe(null)
   })
 
-  it('rush is a standalone strategy', async () => {
+  it('rush works on its own and inside lockfile', async () => {
     const cwd = await createProject({
       'rush.json': '{}',
       'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }),
     })
 
-    expect(await detect({ cwd })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
+    expect(await detect({ cwd, stopDir: cwd })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
     expect(await detect({
       cwd,
+      stopDir: cwd,
+      strategies: ['rush'],
+    })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
+    expect(await detect({
+      cwd,
+      stopDir: cwd,
       strategies: ['lockfile'],
-    })).toBe(null)
+    })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
   })
 
-  it('default strategies still prefer the packageManager field over a lock file', async () => {
+  it('default strategies prefer the packageManager field over a lock file', async () => {
     const cwd = await createProject({
       'pnpm-lock.yaml': '',
       'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
     })
 
-    expect(await detect({ cwd })).toEqual({ name: 'yarn', agent: 'yarn@berry', version: 'berry' })
+    expect(await detect({ cwd, stopDir: cwd })).toEqual({ name: 'yarn', agent: 'yarn@berry', version: 'berry' })
   })
 
   it('reads package.json once per directory for both field strategies', async () => {
@@ -255,7 +277,7 @@ describe('strategy independence', () => {
     })
     const parser = vi.fn((content: string) => JSON.parse(content))
 
-    expect(await detect({ cwd, packageJsonParser: parser })).toBe(null)
+    expect(await detect({ cwd, stopDir: cwd, packageJsonParser: parser })).toBe(null)
     expect(parser).toHaveBeenCalledTimes(1)
   })
 })
@@ -267,7 +289,7 @@ describe('onUnknown', () => {
     })
     const onUnknown = vi.fn(() => null)
 
-    expect(await detect({ cwd, onUnknown })).toBe(null)
+    expect(await detect({ cwd, stopDir: cwd, onUnknown })).toBe(null)
     expect(onUnknown).toHaveBeenCalledWith('future-pm@1.0.0')
   })
 
@@ -281,7 +303,7 @@ describe('onUnknown', () => {
     })
     const onUnknown = vi.fn(() => null)
 
-    expect(await detect({ cwd, onUnknown })).toBe(null)
+    expect(await detect({ cwd, stopDir: cwd, onUnknown })).toBe(null)
     expect(onUnknown).toHaveBeenCalledWith('future-pm')
   })
 
@@ -292,6 +314,7 @@ describe('onUnknown', () => {
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
       onUnknown: () => ({ name: 'npm', agent: 'npm' }),
     }))
       .toEqual({ name: 'npm', agent: 'npm' })
@@ -314,7 +337,7 @@ describe('coverage for detect and resolveAgent', () => {
     const result = await detect({
       cwd,
       stopDir: cwd,
-      strategies: ['rush'],
+      strategies: ['lockfile'],
     })
 
     expect(result).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
@@ -332,7 +355,7 @@ describe('coverage for detect and resolveAgent', () => {
     const result = await detect({
       cwd,
       stopDir: cwd,
-      strategies: ['packageManager-field', 'lockfile'],
+      strategies: ['lockfile'],
     })
 
     expect(result).toEqual({
@@ -394,6 +417,40 @@ describe('coverage for detect and resolveAgent', () => {
   })
 })
 
+describe('strategy robustness', () => {
+  it('falls back to the lock file when devEngines.packageManager.version is not a string', async () => {
+    const cwd = await createProject({
+      'pnpm-lock.yaml': '',
+      'package.json': JSON.stringify({
+        devEngines: {
+          packageManager: { name: 'pnpm', version: 9 },
+        },
+      }),
+    })
+
+    expect(await detect({ cwd, stopDir: cwd })).toEqual({ name: 'pnpm', agent: 'pnpm' })
+  })
+
+  it('falls back to the lock file when onUnknown throws', async () => {
+    const cwd = await createProject({
+      'pnpm-lock.yaml': '',
+      'package.json': JSON.stringify({ packageManager: 'future-pm@1.0.0' }),
+    })
+
+    expect(await detect({
+      cwd,
+      stopDir: cwd,
+      onUnknown: () => {
+        throw new Error('boom')
+      },
+    })).toEqual({ name: 'pnpm', agent: 'pnpm' })
+  })
+
+  it('freezes DEFAULT_STRATEGIES', () => {
+    expect(Object.isFrozen(DEFAULT_STRATEGIES)).toBe(true)
+  })
+})
+
 describe('custom strategies', () => {
   it('runs in the configured order and can win over lock files', async () => {
     const cwd = await createProject({
@@ -403,6 +460,7 @@ describe('custom strategies', () => {
 
     const result = await detect({
       cwd,
+      stopDir: cwd,
       strategies: [
         ({ cwd: startDir }) => startDir === cwd
           ? { name: 'bun', agent: 'bun' }
@@ -420,6 +478,7 @@ describe('custom strategies', () => {
 
     const result = await detect({
       cwd,
+      stopDir: cwd,
       strategies: ['rush', spy, 'lockfile'],
     })
 
@@ -436,6 +495,7 @@ describe('custom strategies', () => {
 
     await detect({
       cwd,
+      stopDir: cwd,
       packageJsonParser: parser,
       strategies: [
         ({ directory, cwd: startDir, options }) => {
@@ -457,6 +517,7 @@ describe('custom strategies', () => {
 
     await detect({
       cwd,
+      stopDir: cwd,
       strategies: [
         async ({ pathExists }) => {
           found = await pathExists(path.join(cwd, 'package.json'), 'file')
@@ -475,10 +536,11 @@ describe('custom strategies', () => {
     const cwd = path.join(parent, 'nested')
     await mkdir(cwd)
 
-    expect(await detect({ cwd })).toMatchObject({ name: 'npm' })
+    expect(await detect({ cwd, stopDir: parent })).toMatchObject({ name: 'npm' })
 
     const stopped = await detect({
       cwd,
+      stopDir: parent,
       strategies: [
         ({ stop }) => {
           stop()
@@ -496,6 +558,7 @@ describe('custom strategies', () => {
 
     const result = await detect({
       cwd,
+      stopDir: cwd,
       strategies: [
         ({ stop }) => {
           stop()
@@ -513,6 +576,7 @@ describe('custom strategies', () => {
 
     const result = await detect({
       cwd,
+      stopDir: cwd,
       strategies: [
         () => null,
         ...DEFAULT_STRATEGIES,

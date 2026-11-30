@@ -20,17 +20,18 @@ async function pathExists(path: string, type: 'file' | 'dir'): Promise<boolean> 
  * Detects the package manager used in the running process.
  *
  * This method will check for `process.env.npm_config_user_agent`.
+ * Returns an `Agent` suitable for `resolveCommand` (e.g. `yarn@berry` for Yarn ≥ 2,
+ * `pnpm@6` for pnpm < 7), not only the bare `AgentName`.
  */
-export function getUserAgent(): AgentName | null {
+export function getUserAgent(): Agent | null {
   const userAgent = process.env.npm_config_user_agent
   if (!userAgent) {
     return null
   }
 
-  const name = userAgent.split('/')[0] as AgentName
-  return AGENTS.includes(name)
-    ? name
-    : null
+  // Format: `<name>/<version> ...` (e.g. `yarn/4.13.0 npm/? node/v24.13.0 darwin arm64`)
+  const [name, ver] = userAgent.split(' ')[0]!.split('/')
+  return resolveAgent(name as AgentName, normalizeAgentVersion(ver))?.agent ?? null
 }
 
 function* lookup(cwd: string = process.cwd()): Generator<string, undefined, void> {
@@ -72,9 +73,7 @@ function resolvePackageManagerField(
     return null
 
   const [name, ver] = raw.replace(/^\^/, '').split('@')
-  return resolveAgent(name as AgentName, normalizeAgentVersion(ver))
-    ?? options.onUnknown?.(raw)
-    ?? null
+  return resolveOrUnknown(name, ver, raw, options)
 }
 
 function resolveDevEnginesField(
@@ -85,25 +84,51 @@ function resolveDevEnginesField(
   if (typeof devEngines?.name !== 'string')
     return null
 
-  return resolveAgent(devEngines.name as AgentName, normalizeAgentVersion(devEngines.version))
-    ?? options.onUnknown?.(devEngines.name)
-    ?? null
+  return resolveOrUnknown(devEngines.name, devEngines.version, devEngines.name, options)
+}
+
+// What `lockfile` uses to resolve the version: `packageManager` when it is
+// set, otherwise `devEngines.packageManager`.
+function resolvePackageJsonFields(
+  pkg: Record<string, any>,
+  options: DetectOptions,
+): DetectResult | null {
+  return typeof pkg.packageManager === 'string'
+    ? resolvePackageManagerField(pkg, options)
+    : resolveDevEnginesField(pkg, options)
+}
+
+function isRush(directory: string): Promise<boolean> {
+  return pathExists(path.join(directory, 'rush.json'), 'file')
+}
+
+// Like before the strategies were split: a malformed field (e.g. a numeric
+// `devEngines.packageManager.version`) or a throwing `onUnknown` must not abort
+// detection, so later strategies and parent directories still run.
+function resolveOrUnknown(
+  name: string,
+  ver: unknown,
+  raw: string,
+  options: DetectOptions,
+): DetectResult | null {
+  try {
+    return resolveAgent(name as AgentName, normalizeAgentVersion(ver as string | undefined))
+      ?? options.onUnknown?.(raw)
+      ?? null
+  }
+  catch {
+    return null
+  }
 }
 
 /**
  * The default detection strategies, in the order they run for every directory.
- *
- * The `package.json` fields come before lock files on purpose: when a project
- * both has a lock file and declares `packageManager`, the field carries the
- * version needed to resolve the right agent (e.g. `yarn@berry`). Lock files
- * stay the fallback for projects that don't declare anything.
  */
-export const DEFAULT_STRATEGIES: DetectStrategy[] = [
-  'rush',
+export const DEFAULT_STRATEGIES: readonly DetectStrategy[] = Object.freeze([
+  'lockfile',
   'packageManager-field',
   'devEngines-field',
-  'lockfile',
-]
+])
 
 /**
  * Detects the package manager used in the project.
@@ -128,7 +153,7 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
   }
 
   for (const directory of lookup(startDir)) {
-    // The two `package.json`-based strategies share one read per directory.
+    // The `package.json`-based strategies share one read per directory.
     let packageJson: Promise<Record<string, any> | null> | undefined
     const readPackageJsonAtDirectory = () =>
       (packageJson ??= readPackageJson(path.join(directory, 'package.json'), options))
@@ -154,8 +179,7 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
 
       switch (strategy) {
         case 'rush': {
-          // Rush monorepos wrap pnpm with `rush-pnpm`.
-          if (await pathExists(path.join(directory, 'rush.json'), 'file'))
+          if (await isRush(directory))
             return { name: 'pnpm', agent: 'pnpm-rush' }
           break
         }
@@ -178,11 +202,19 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
           break
         }
         case 'lockfile': {
+          // Rush monorepos wrap pnpm with `rush-pnpm`; detect them before
+          // the regular lock file lookup.
+          if (await isRush(directory))
+            return { name: 'pnpm', agent: 'pnpm-rush' }
           // Look up for lock files
           for (const lock of Object.keys(LOCKS)) {
             if (await pathExists(path.join(directory, lock), 'file')) {
               const name = LOCKS[lock]
-              return { name, agent: name }
+              // `package.json` carries the version a lock file lacks,
+              // e.g. to tell `yarn@berry` from classic yarn.
+              const pkg = await readPackageJsonAtDirectory()
+              const result = pkg && resolvePackageJsonFields(pkg, options)
+              return result || { name, agent: name }
             }
           }
           break
