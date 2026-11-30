@@ -197,6 +197,7 @@ describe('strategy independence', () => {
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
       strategies: ['lockfile'],
     })).toEqual({ name: 'pnpm', agent: 'pnpm' })
   })
@@ -212,6 +213,7 @@ describe('strategy independence', () => {
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
       strategies: ['packageManager-field'],
     })).toBe(null)
   })
@@ -223,6 +225,7 @@ describe('strategy independence', () => {
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
       strategies: ['devEngines-field'],
     })).toBe(null)
   })
@@ -233,9 +236,10 @@ describe('strategy independence', () => {
       'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }),
     })
 
-    expect(await detect({ cwd })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
+    expect(await detect({ cwd, stopDir: cwd })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
     expect(await detect({
       cwd,
+      stopDir: cwd,
       strategies: ['lockfile'],
     })).toBe(null)
   })
@@ -246,7 +250,7 @@ describe('strategy independence', () => {
       'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
     })
 
-    expect(await detect({ cwd })).toEqual({ name: 'yarn', agent: 'yarn@berry', version: 'berry' })
+    expect(await detect({ cwd, stopDir: cwd })).toEqual({ name: 'yarn', agent: 'yarn@berry', version: 'berry' })
   })
 
   it('reads package.json once per directory for both field strategies', async () => {
@@ -255,7 +259,7 @@ describe('strategy independence', () => {
     })
     const parser = vi.fn((content: string) => JSON.parse(content))
 
-    expect(await detect({ cwd, packageJsonParser: parser })).toBe(null)
+    expect(await detect({ cwd, stopDir: cwd, packageJsonParser: parser })).toBe(null)
     expect(parser).toHaveBeenCalledTimes(1)
   })
 })
@@ -267,7 +271,7 @@ describe('onUnknown', () => {
     })
     const onUnknown = vi.fn(() => null)
 
-    expect(await detect({ cwd, onUnknown })).toBe(null)
+    expect(await detect({ cwd, stopDir: cwd, onUnknown })).toBe(null)
     expect(onUnknown).toHaveBeenCalledWith('future-pm@1.0.0')
   })
 
@@ -281,7 +285,7 @@ describe('onUnknown', () => {
     })
     const onUnknown = vi.fn(() => null)
 
-    expect(await detect({ cwd, onUnknown })).toBe(null)
+    expect(await detect({ cwd, stopDir: cwd, onUnknown })).toBe(null)
     expect(onUnknown).toHaveBeenCalledWith('future-pm')
   })
 
@@ -292,6 +296,7 @@ describe('onUnknown', () => {
 
     expect(await detect({
       cwd,
+      stopDir: cwd,
       onUnknown: () => ({ name: 'npm', agent: 'npm' }),
     }))
       .toEqual({ name: 'npm', agent: 'npm' })
