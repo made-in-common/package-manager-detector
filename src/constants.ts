@@ -1,4 +1,4 @@
-import type { Agent, AgentName } from './types'
+import type { Agent, AgentName } from './types.ts'
 
 export const AGENTS: Agent[] = [
   'npm',

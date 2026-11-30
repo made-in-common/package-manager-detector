@@ -4,10 +4,12 @@ import path from 'node:path'
 import process from 'node:process'
 import { AGENTS, INSTALL_METADATA, LOCKS } from './constants'
 
-async function pathExists(path: string, type: 'file' | 'dir') {
+async function pathExists(path: string, type: 'file' | 'dir'): Promise<boolean> {
   try {
     const stat = await fs.stat(path)
-    return type === 'file' ? stat.isFile() : stat.isDirectory()
+    return type === 'file'
+      ? stat.isFile()
+      : stat.isDirectory()
   }
   catch {
     return false
@@ -26,10 +28,12 @@ export function getUserAgent(): AgentName | null {
   }
 
   const name = userAgent.split('/')[0] as AgentName
-  return AGENTS.includes(name) ? name : null
+  return AGENTS.includes(name)
+    ? name
+    : null
 }
 
-function* lookup(cwd: string = process.cwd()): Generator<string> {
+function* lookup(cwd: string = process.cwd()): Generator<string, undefined, void> {
   let directory = path.resolve(cwd)
   const { root } = path.parse(directory)
 
@@ -44,8 +48,9 @@ async function readPackageJson(
   filepath: string,
   options: DetectOptions,
 ): Promise<Record<string, any> | null> {
-  if (!(await pathExists(filepath, 'file')))
+  if (!(await pathExists(filepath, 'file'))) {
     return null
+  }
 
   try {
     const content = await fs.readFile(filepath, 'utf8')
@@ -185,11 +190,15 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
         case 'install-metadata': {
           // Look up for installation metadata files
           for (const metadata of Object.keys(INSTALL_METADATA)) {
-            const fileOrDir = metadata.endsWith('/') ? 'dir' : 'file'
+            const fileOrDir = metadata.endsWith('/')
+              ? 'dir'
+              : 'file'
             if (await pathExists(path.join(directory, metadata), fileOrDir)) {
               const name = INSTALL_METADATA[metadata]
               const agent = name === 'yarn'
-                ? isMetadataYarnClassic(metadata) ? 'yarn' : 'yarn@berry'
+                ? isMetadataYarnClassic(metadata)
+                  ? 'yarn'
+                  : 'yarn@berry'
                 : name
               return { name, agent }
             }
@@ -200,8 +209,9 @@ export async function detect(options: DetectOptions = {}): Promise<DetectResult 
     }
 
     // Stop the traversing if a strategy asked for it or the stop directory is reached
-    if (stopRequested || stopDir?.(directory))
+    if (stopRequested || stopDir?.(directory)) {
       break
+    }
   }
 
   return null
@@ -224,7 +234,10 @@ export function normalizeAgentVersion(version: string | undefined): string | und
  * @param ver The package manager version, see `normalizeAgentVersion`.
  * @returns The resolved name, agent and version, or `undefined` if the name is not a known agent.
  */
-export function resolveAgent(name: AgentName, ver?: string) {
+export function resolveAgent(
+  name: AgentName,
+  ver?: string,
+): DetectResult | undefined {
   let agent: Agent | undefined
   let version = ver
   if (name === 'yarn' && ver && Number.parseInt(ver) > 1) {
@@ -243,6 +256,6 @@ export function resolveAgent(name: AgentName, ver?: string) {
   }
 }
 
-function isMetadataYarnClassic(metadataPath: string) {
+function isMetadataYarnClassic(metadataPath: string): boolean {
   return metadataPath.endsWith('.yarn_integrity')
 }

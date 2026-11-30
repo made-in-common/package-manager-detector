@@ -1,11 +1,11 @@
 import type { MockInstance } from 'vitest'
-import type { DetectOptions } from '../src'
+import type { DetectOptions } from '../src/index.ts'
 import { readdirSync, statSync } from 'node:fs'
 import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_STRATEGIES, detect } from '../src'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_STRATEGIES, detect, getUserAgent, resolveAgent } from '../src/detect.ts'
 
 let basicLog: MockInstance, errorLog: MockInstance, warnLog: MockInstance, infoLog: MockInstance
 
@@ -30,7 +30,12 @@ afterAll(() => {
   vi.resetAllMocks()
 })
 
-const fixtures = ['lockfile', 'packager', 'dev-engines', 'install-metadata']
+const fixtures = [
+  'lockfile',
+  'packager',
+  'dev-engines',
+  'install-metadata',
+]
 
 fixtures.forEach(fixture => describe(fixture, () => {
   const fixtureDirs = getFixtureDirs(fixture)
@@ -38,7 +43,14 @@ fixtures.forEach(fixture => describe(fixture, () => {
   fixtureDirs.forEach((dir) => {
     let options: DetectOptions | undefined
     if (fixture === 'install-metadata') {
-      options = { strategies: ['install-metadata', 'lockfile', 'packageManager-field', 'devEngines-field'] }
+      options = {
+        strategies: [
+          'install-metadata',
+          'lockfile',
+          'packageManager-field',
+          'devEngines-field',
+        ],
+      }
     }
     it(dir, detectTest(fixture, dir, options))
   })
@@ -183,15 +195,25 @@ describe('strategy independence', () => {
       'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
     })
 
-    expect(await detect({ cwd, strategies: ['lockfile'] })).toEqual({ name: 'pnpm', agent: 'pnpm' })
+    expect(await detect({
+      cwd,
+      strategies: ['lockfile'],
+    })).toEqual({ name: 'pnpm', agent: 'pnpm' })
   })
 
   it('packageManager-field only looks at the packageManager field', async () => {
     const cwd = await createProject({
-      'package.json': JSON.stringify({ devEngines: { packageManager: { name: 'pnpm' } } }),
+      'package.json': JSON.stringify({
+        devEngines: {
+          packageManager: { name: 'pnpm' },
+        },
+      }),
     })
 
-    expect(await detect({ cwd, strategies: ['packageManager-field'] })).toBe(null)
+    expect(await detect({
+      cwd,
+      strategies: ['packageManager-field'],
+    })).toBe(null)
   })
 
   it('devEngines-field only looks at the devEngines field', async () => {
@@ -199,7 +221,10 @@ describe('strategy independence', () => {
       'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }),
     })
 
-    expect(await detect({ cwd, strategies: ['devEngines-field'] })).toBe(null)
+    expect(await detect({
+      cwd,
+      strategies: ['devEngines-field'],
+    })).toBe(null)
   })
 
   it('rush is a standalone strategy', async () => {
@@ -209,7 +234,10 @@ describe('strategy independence', () => {
     })
 
     expect(await detect({ cwd })).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
-    expect(await detect({ cwd, strategies: ['lockfile'] })).toBe(null)
+    expect(await detect({
+      cwd,
+      strategies: ['lockfile'],
+    })).toBe(null)
   })
 
   it('default strategies still prefer the packageManager field over a lock file', async () => {
@@ -222,7 +250,9 @@ describe('strategy independence', () => {
   })
 
   it('reads package.json once per directory for both field strategies', async () => {
-    const cwd = await createProject({ 'package.json': JSON.stringify({ name: 'p' }) })
+    const cwd = await createProject({
+      'package.json': JSON.stringify({ name: 'p' }),
+    })
     const parser = vi.fn((content: string) => JSON.parse(content))
 
     expect(await detect({ cwd, packageJsonParser: parser })).toBe(null)
@@ -232,7 +262,9 @@ describe('strategy independence', () => {
 
 describe('onUnknown', () => {
   it('receives the raw `packageManager` value', async () => {
-    const cwd = await createProject({ 'package.json': JSON.stringify({ packageManager: 'future-pm@1.0.0' }) })
+    const cwd = await createProject({
+      'package.json': JSON.stringify({ packageManager: 'future-pm@1.0.0' }),
+    })
     const onUnknown = vi.fn(() => null)
 
     expect(await detect({ cwd, onUnknown })).toBe(null)
@@ -241,7 +273,11 @@ describe('onUnknown', () => {
 
   it('receives the `devEngines.packageManager.name` value', async () => {
     const cwd = await createProject({
-      'package.json': JSON.stringify({ devEngines: { packageManager: { name: 'future-pm' } } }),
+      'package.json': JSON.stringify({
+        devEngines: {
+          packageManager: { name: 'future-pm' },
+        },
+      }),
     })
     const onUnknown = vi.fn(() => null)
 
@@ -250,10 +286,111 @@ describe('onUnknown', () => {
   })
 
   it('can turn an unknown package manager into a result', async () => {
-    const cwd = await createProject({ 'package.json': JSON.stringify({ packageManager: 'future-pm@1.0.0' }) })
+    const cwd = await createProject({
+      'package.json': JSON.stringify({ packageManager: 'future-pm@1.0.0' }),
+    })
 
-    expect(await detect({ cwd, onUnknown: () => ({ name: 'npm', agent: 'npm' }) }))
+    expect(await detect({
+      cwd,
+      onUnknown: () => ({ name: 'npm', agent: 'npm' }),
+    }))
       .toEqual({ name: 'npm', agent: 'npm' })
+  })
+})
+
+describe('coverage for detect and resolveAgent', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+  it('returns null for unknown user agent', () => {
+    vi.stubEnv('npm_config_user_agent', 'unknown/1.0.0 npm/? node/v22.0.0 linux x64')
+    expect(getUserAgent()).toBeNull()
+  })
+  // Line 84: rush.json with lockfile strategy
+  it('detects pnpm-rush when rush.json exists', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(path.join(cwd, 'rush.json'), '{}')
+
+    const result = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['rush'],
+    })
+
+    expect(result).toEqual({ name: 'pnpm', agent: 'pnpm-rush' })
+  })
+
+  // Line 92: lockfile present without packageManager in package.json
+  it('returns parsed packageManager result when both lockfile and package.json exist', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(path.join(cwd, 'pnpm-lock.yaml'), '')
+    await writeFile(
+      path.join(cwd, 'package.json'),
+      JSON.stringify({ packageManager: 'pnpm@9.12.1' }),
+    )
+
+    const result = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['packageManager-field', 'lockfile'],
+    })
+
+    expect(result).toEqual({
+      name: 'pnpm',
+      agent: 'pnpm',
+      version: '9.12.1',
+    })
+  })
+
+  it('falls back to lockfile agent when package.json has no packageManager', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(path.join(cwd, 'pnpm-lock.yaml'), '')
+    await writeFile(path.join(cwd, 'package.json'), JSON.stringify({ name: 'demo' }))
+
+    const result = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['lockfile'],
+    })
+
+    expect(result).toEqual({ name: 'pnpm', agent: 'pnpm' })
+  })
+
+  // Line 169: unknown agent with onUnknown and without onUnknown
+  it('handles unknown packageManager with and without onUnknown', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'ni-'))
+    await writeFile(
+      path.join(cwd, 'package.json'),
+      JSON.stringify({ packageManager: 'custom-pm@1.2.3' }),
+    )
+
+    const onUnknown = vi.fn(() => ({ name: 'npm' as const, agent: 'npm' as const }))
+    const withCallback = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['packageManager-field'],
+      onUnknown,
+    })
+
+    expect(onUnknown).toHaveBeenCalledWith('custom-pm@1.2.3')
+    expect(withCallback).toEqual({ name: 'npm', agent: 'npm' })
+
+    const withoutCallback = await detect({
+      cwd,
+      stopDir: cwd,
+      strategies: ['packageManager-field'],
+    })
+
+    expect(withoutCallback).toBeNull()
+  })
+
+  // Line 189: branch AGENTS.includes(name) in resolveAgent
+  it('resolves standard agents without special version overrides', () => {
+    expect(resolveAgent('npm', '10.9.0')).toEqual({
+      name: 'npm',
+      agent: 'npm',
+      version: '10.9.0',
+    })
   })
 })
 
@@ -267,7 +404,9 @@ describe('custom strategies', () => {
     const result = await detect({
       cwd,
       strategies: [
-        ({ cwd: startDir }) => startDir === cwd ? { name: 'bun', agent: 'bun' } : null,
+        ({ cwd: startDir }) => startDir === cwd
+          ? { name: 'bun', agent: 'bun' }
+          : null,
         'lockfile',
       ],
     })
@@ -279,14 +418,19 @@ describe('custom strategies', () => {
     const cwd = await createProject({ 'pnpm-lock.yaml': '' })
     const spy = vi.fn(() => null)
 
-    const result = await detect({ cwd, strategies: ['rush', spy, 'lockfile'] })
+    const result = await detect({
+      cwd,
+      strategies: ['rush', spy, 'lockfile'],
+    })
 
     expect(result).toEqual({ name: 'pnpm', agent: 'pnpm' })
     expect(spy).toHaveBeenCalled()
   })
 
   it('receives the visited directory, the starting directory and the options', async () => {
-    const cwd = await createProject({ 'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }) })
+    const cwd = await createProject({
+      'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }),
+    })
     const parser = vi.fn((content: string) => JSON.parse(content))
     const seen: { directory: string, cwd: string, sameOptions: boolean }[] = []
 
@@ -306,7 +450,9 @@ describe('custom strategies', () => {
   })
 
   it('exposes the same pathExists helper the built-in strategies use', async () => {
-    const cwd = await createProject({ 'package.json': JSON.stringify({ name: 'p' }) })
+    const cwd = await createProject({
+      'package.json': JSON.stringify({ name: 'p' }),
+    })
     let found = false
 
     await detect({
@@ -323,7 +469,9 @@ describe('custom strategies', () => {
   })
 
   it('stops walking up to the parents when `stop()` is called', async () => {
-    const parent = await createProject({ 'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }) })
+    const parent = await createProject({
+      'package.json': JSON.stringify({ packageManager: 'npm@10.0.0' }),
+    })
     const cwd = path.join(parent, 'nested')
     await mkdir(cwd)
 
@@ -365,7 +513,10 @@ describe('custom strategies', () => {
 
     const result = await detect({
       cwd,
-      strategies: [() => null, ...DEFAULT_STRATEGIES],
+      strategies: [
+        () => null,
+        ...DEFAULT_STRATEGIES,
+      ],
     })
 
     expect(result).toEqual({ name: 'pnpm', agent: 'pnpm' })
