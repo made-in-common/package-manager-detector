@@ -9,5 +9,5 @@ export declare function resolveAgent(_: AgentName, _?: string): DetectResult | u
 // #endregion
 
 // #region Variables
-export declare const DEFAULT_STRATEGIES: DetectStrategy[];
+export declare const DEFAULT_STRATEGIES: readonly DetectStrategy[];
 // #endregion

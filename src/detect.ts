@@ -72,9 +72,7 @@ function resolvePackageManagerField(
     return null
 
   const [name, ver] = raw.replace(/^\^/, '').split('@')
-  return resolveAgent(name as AgentName, normalizeAgentVersion(ver))
-    ?? options.onUnknown?.(raw)
-    ?? null
+  return resolveOrUnknown(name, ver, raw, options)
 }
 
 function resolveDevEnginesField(
@@ -85,9 +83,26 @@ function resolveDevEnginesField(
   if (typeof devEngines?.name !== 'string')
     return null
 
-  return resolveAgent(devEngines.name as AgentName, normalizeAgentVersion(devEngines.version))
-    ?? options.onUnknown?.(devEngines.name)
-    ?? null
+  return resolveOrUnknown(devEngines.name, devEngines.version, devEngines.name, options)
+}
+
+// Like before the strategies were split: a malformed field (e.g. a numeric
+// `devEngines.packageManager.version`) or a throwing `onUnknown` must not abort
+// detection, so later strategies and parent directories still run.
+function resolveOrUnknown(
+  name: string,
+  ver: unknown,
+  raw: string,
+  options: DetectOptions,
+): DetectResult | null {
+  try {
+    return resolveAgent(name as AgentName, normalizeAgentVersion(ver as string | undefined))
+      ?? options.onUnknown?.(raw)
+      ?? null
+  }
+  catch {
+    return null
+  }
 }
 
 /**
@@ -98,12 +113,12 @@ function resolveDevEnginesField(
  * version needed to resolve the right agent (e.g. `yarn@berry`). Lock files
  * stay the fallback for projects that don't declare anything.
  */
-export const DEFAULT_STRATEGIES: DetectStrategy[] = [
+export const DEFAULT_STRATEGIES: readonly DetectStrategy[] = Object.freeze([
   'rush',
   'packageManager-field',
   'devEngines-field',
   'lockfile',
-]
+])
 
 /**
  * Detects the package manager used in the project.

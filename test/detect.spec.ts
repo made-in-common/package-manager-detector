@@ -5,7 +5,7 @@ import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { detect, getUserAgent, resolveAgent } from '../src/detect.ts'
+import { DEFAULT_STRATEGIES, detect, getUserAgent, resolveAgent } from '../src/detect.ts'
 
 let basicLog: MockInstance, errorLog: MockInstance, warnLog: MockInstance, infoLog: MockInstance
 
@@ -396,5 +396,39 @@ describe('coverage for detect and resolveAgent', () => {
       agent: 'npm',
       version: '10.9.0',
     })
+  })
+})
+
+describe('strategy robustness', () => {
+  it('falls back to the lock file when devEngines.packageManager.version is not a string', async () => {
+    const cwd = await createProject({
+      'pnpm-lock.yaml': '',
+      'package.json': JSON.stringify({
+        devEngines: {
+          packageManager: { name: 'pnpm', version: 9 },
+        },
+      }),
+    })
+
+    expect(await detect({ cwd, stopDir: cwd })).toEqual({ name: 'pnpm', agent: 'pnpm' })
+  })
+
+  it('falls back to the lock file when onUnknown throws', async () => {
+    const cwd = await createProject({
+      'pnpm-lock.yaml': '',
+      'package.json': JSON.stringify({ packageManager: 'future-pm@1.0.0' }),
+    })
+
+    expect(await detect({
+      cwd,
+      stopDir: cwd,
+      onUnknown: () => {
+        throw new Error('boom')
+      },
+    })).toEqual({ name: 'pnpm', agent: 'pnpm' })
+  })
+
+  it('freezes DEFAULT_STRATEGIES', () => {
+    expect(Object.isFrozen(DEFAULT_STRATEGIES)).toBe(true)
   })
 })

@@ -73,7 +73,7 @@ export interface DetectOptions {
    *
    * @default ['rush', 'packageManager-field', 'devEngines-field', 'lockfile']
    */
-  strategies?: DetectStrategy[]
+  strategies?: readonly DetectStrategy[]
   /**
    * Callback when unknown package manager from package.json.
    * @param packageManager - The `packageManager` value from package.json file.

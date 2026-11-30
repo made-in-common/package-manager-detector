@@ -20,7 +20,7 @@ export interface AgentCommands {
 }
 export interface DetectOptions {
   cwd?: string;
-  strategies?: DetectStrategy[];
+  strategies?: readonly DetectStrategy[];
   onUnknown?: (_: string) => DetectResult | null | undefined;
   stopDir?: string | ((_: string) => boolean);
   packageJsonParser?: (_: string, _: string) => any | Promise<any>;
@@ -58,7 +58,7 @@ export declare function resolveCommand(_: Agent, _: Command, _: string[], _?: Re
 // #region Variables
 export declare const AGENTS: Agent[];
 export declare const COMMANDS: Record<Agent, AgentCommands>;
-export declare const DEFAULT_STRATEGIES: DetectStrategy[];
+export declare const DEFAULT_STRATEGIES: readonly DetectStrategy[];
 export declare const INSTALL_METADATA: Record<string, AgentName>;
 export declare const INSTALL_PAGE: Record<Agent, string>;
 export declare const LOCKS: Record<string, AgentName>;
