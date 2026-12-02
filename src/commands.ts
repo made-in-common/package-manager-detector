@@ -78,7 +78,7 @@ const npm: AgentCommands = {
   'dedupe': ['npm', 'dedupe', 0],
   'why': ['npm', 'why', 0],
   'execute': ['npx', 0],
-  'execute-local': ['npx', 0],
+  'execute-local': ['npx', '--no', 0],
   'uninstall': ['npm', 'uninstall', 0],
   'global_uninstall': ['npm', 'uninstall', '-g', 0],
 }
