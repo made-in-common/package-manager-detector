@@ -111,6 +111,7 @@ const yarn: AgentCommands = {
 /** yarn 2+ */
 const yarnBerry: AgentCommands = {
   ...yarn,
+  'audit': ['yarn', 'npm', 'audit', 0],
   'frozen': ['yarn', 'install', '--immutable', 0],
   'upgrade': ['yarn', 'up', 0],
   'upgrade-interactive': ['yarn', 'up', '-i', 0],
