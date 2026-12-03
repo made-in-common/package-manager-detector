@@ -68,6 +68,7 @@ function dashDashArg(
 
 const npm: AgentCommands = {
   'agent': ['npm', 0],
+  'audit': ['npm', 'audit', 0],
   'run': dashDashArg('npm', 'run', ['-w', '--workspace']),
   'install': ['npm', 'i', 0],
   'frozen': ['npm', 'ci', 0],
@@ -86,6 +87,7 @@ const npm: AgentCommands = {
 /** yarn 1 */
 const yarn: AgentCommands = {
   'agent': ['yarn', 0],
+  'audit': ['yarn', 'audit', 0],
   'run': ['yarn', 'run', 0],
   'install': ['yarn', 'install', 0],
   'frozen': [
@@ -124,6 +126,7 @@ const yarnBerry: AgentCommands = {
 function createPnpmCommands(cli: string): AgentCommands {
   return {
     'agent': [cli, 0],
+    'audit': [cli, 'audit', 0],
     'run': [cli, 'run', 0],
     'install': [cli, 'i', 0],
     'frozen': [cli, 'i', '--frozen-lockfile', 0],
@@ -147,6 +150,7 @@ const pnpmRush: AgentCommands = createPnpmCommands('rush-pnpm')
 
 const bun: AgentCommands = {
   'agent': ['bun', 0],
+  'audit': ['bun', 'audit', 0],
   'run': ['bun', 'run', 0],
   'install': ['bun', 'install', 0],
   'frozen': [
@@ -169,6 +173,7 @@ const bun: AgentCommands = {
 
 const aube: AgentCommands = {
   'agent': ['aube', 0],
+  'audit': ['aube', 'audit', 0],
   'run': ['aube', 'run', 0],
   'install': ['aube', 'install', 0],
   'frozen': [
@@ -205,6 +210,7 @@ function denoAdd(args: string[]): string[] {
 
 const deno: AgentCommands = {
   'agent': ['deno', 0],
+  'audit': ['deno', 'audit', 0],
   'run': ['deno', 'task', 0],
   'install': ['deno', 'install', 0],
   'frozen': ['deno', 'install', '--frozen', 0],
@@ -226,6 +232,7 @@ const deno: AgentCommands = {
 // the dedicated `nubx` binary, not a `nub` subcommand.
 const nub: AgentCommands = {
   'agent': ['nub', 0],
+  'audit': ['nub', 'audit', 0],
   'run': ['nub', 'run', 0],
   'install': ['nub', 'install', 0],
   'frozen': [
@@ -250,6 +257,8 @@ const nub: AgentCommands = {
 // `execute` is the dedicated `upx` binary (short for `upm exec`), which installs the package when needed.
 const upm: AgentCommands = {
   'agent': ['upm', 0],
+  // upm has no audit command yet: https://github.com/unjs/upm/blob/main/.agents/status.md
+  'audit': null,
   'run': ['upm', 'run', 0],
   'install': ['upm', 'install', 0],
   'frozen': [
