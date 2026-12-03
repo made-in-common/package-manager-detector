@@ -5,6 +5,7 @@ export type AgentCommandValue = (string | number)[] | ((args: string[]) => strin
 
 export interface AgentCommands {
   'agent': AgentCommandValue
+  'audit': AgentCommandValue
   'run': AgentCommandValue
   'install': AgentCommandValue
   'frozen': AgentCommandValue

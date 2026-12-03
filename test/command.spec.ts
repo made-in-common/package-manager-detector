@@ -31,6 +31,12 @@ Object.entries(COMMANDS)
         expect(args).toMatchSnapshot()
       })
     })
+    describe(`test ${pm} audit command`, () => {
+      it ('command handles args correctly', () => {
+        const args = resolveCommand(pm, 'audit', [])
+        expect(args).toMatchSnapshot()
+      })
+    })
   })
 
 describe('deno add', () => {

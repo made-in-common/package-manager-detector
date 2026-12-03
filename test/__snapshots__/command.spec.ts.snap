@@ -11,6 +11,15 @@ exports[`test aube add command > command handles args correctly 1`] = `
 }
 `;
 
+exports[`test aube audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
+  ],
+  "command": "aube",
+}
+`;
+
 exports[`test aube execute command > command handles args correctly 1`] = `
 {
   "args": [
@@ -49,6 +58,15 @@ exports[`test bun add command > command handles args correctly 1`] = `
     "add",
     "@antfu/ni",
     "-D",
+  ],
+  "command": "bun",
+}
+`;
+
+exports[`test bun audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
   ],
   "command": "bun",
 }
@@ -97,6 +115,15 @@ exports[`test deno add command > command handles args correctly 1`] = `
 }
 `;
 
+exports[`test deno audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
+  ],
+  "command": "deno",
+}
+`;
+
 exports[`test deno execute command > command handles args correctly 1`] = `
 {
   "args": [
@@ -135,6 +162,15 @@ exports[`test npm add command > command handles args correctly 1`] = `
     "i",
     "@antfu/ni",
     "-D",
+  ],
+  "command": "npm",
+}
+`;
+
+exports[`test npm audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
   ],
   "command": "npm",
 }
@@ -183,6 +219,15 @@ exports[`test nub add command > command handles args correctly 1`] = `
 }
 `;
 
+exports[`test nub audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
+  ],
+  "command": "nub",
+}
+`;
+
 exports[`test nub execute command > command handles args correctly 1`] = `
 {
   "args": [
@@ -220,6 +265,15 @@ exports[`test pnpm add command > command handles args correctly 1`] = `
     "add",
     "@antfu/ni",
     "-D",
+  ],
+  "command": "pnpm",
+}
+`;
+
+exports[`test pnpm audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
   ],
   "command": "pnpm",
 }
@@ -263,6 +317,15 @@ exports[`test pnpm@6 add command > command handles args correctly 1`] = `
     "add",
     "@antfu/ni",
     "-D",
+  ],
+  "command": "pnpm",
+}
+`;
+
+exports[`test pnpm@6 audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
   ],
   "command": "pnpm",
 }
@@ -312,6 +375,15 @@ exports[`test pnpm-rush add command > command handles args correctly 1`] = `
 }
 `;
 
+exports[`test pnpm-rush audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
+  ],
+  "command": "rush-pnpm",
+}
+`;
+
 exports[`test pnpm-rush execute command > command handles args correctly 1`] = `
 {
   "args": [
@@ -355,6 +427,8 @@ exports[`test upm add command > command handles args correctly 1`] = `
 }
 `;
 
+exports[`test upm audit command > command handles args correctly 1`] = `null`;
+
 exports[`test upm execute command > command handles args correctly 1`] = `
 {
   "args": [
@@ -384,6 +458,15 @@ exports[`test yarn add command > command handles args correctly 1`] = `
     "add",
     "@antfu/ni",
     "-D",
+  ],
+  "command": "yarn",
+}
+`;
+
+exports[`test yarn audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "audit",
   ],
   "command": "yarn",
 }
@@ -426,6 +509,16 @@ exports[`test yarn@berry add command > command handles args correctly 1`] = `
     "add",
     "@antfu/ni",
     "-D",
+  ],
+  "command": "yarn",
+}
+`;
+
+exports[`test yarn@berry audit command > command handles args correctly 1`] = `
+{
+  "args": [
+    "npm",
+    "audit",
   ],
   "command": "yarn",
 }

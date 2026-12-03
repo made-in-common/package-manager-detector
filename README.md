@@ -94,6 +94,7 @@ The context provides:
 This package includes package manager agents and their corresponding commands for:
 
 - `'agent'` - run the package manager with no arguments
+- `'audit'` - run the security audit: not available for `upm`
 - `'install'` - install dependencies
 - `'frozen'` - install dependencies using frozen lockfile
 - `'add'` - add dependencies
