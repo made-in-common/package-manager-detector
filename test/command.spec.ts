@@ -190,6 +190,65 @@ describe('pnpm@6 run filter flag handling', () => {
   })
 })
 
+describe('vlt forwards args after the script or bin through `--`', () => {
+  it('run', () => {
+    expect(resolveCommand('vlt', 'run', [
+      '-w',
+      'packages/foo',
+      'dev',
+      '--port=3000',
+    ])).toEqual({
+      command: 'vlt',
+      args: [
+        'run',
+        '-w',
+        'packages/foo',
+        'dev',
+        '--',
+        '--port=3000',
+      ],
+    })
+  })
+
+  it('run without script args', () => {
+    expect(resolveCommand('vlt', 'run', ['--if-present', 'dev'])).toEqual({
+      command: 'vlt',
+      args: ['run', '--if-present', 'dev'],
+    })
+  })
+
+  it('execute', () => {
+    expect(resolveCommand('vlt', 'execute', [
+      '--package',
+      'typescript',
+      'tsc',
+      '--noEmit',
+    ])).toEqual({
+      command: 'vlt',
+      args: [
+        'exec',
+        '--package',
+        'typescript',
+        'tsc',
+        '--',
+        '--noEmit',
+      ],
+    })
+  })
+
+  it('execute-local', () => {
+    expect(resolveCommand('vlt', 'execute-local', ['eslint', '--fix'])).toEqual({
+      command: 'vlt',
+      args: [
+        'exec-local',
+        'eslint',
+        '--',
+        '--fix',
+      ],
+    })
+  })
+})
+
 describe('ignoreWorkspaceRootCheck option', () => {
   it.each([
     [
@@ -351,6 +410,11 @@ describe('saveExact', () => {
       'bun',
       'bun',
       ['add', '--exact', 'vite'],
+    ],
+    [
+      'vlt',
+      'vlt',
+      ['install', '--save-exact', 'vite'],
     ],
   ] as const)('adds the exact flag for %s add', (agent, command, args) => {
     expect(resolveCommand(agent, 'add', ['vite'], { saveExact: true })).toEqual({ command, args })

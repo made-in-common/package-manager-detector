@@ -1,0 +1,8 @@
+{
+  "devEngines": {
+    "packageManager": {
+      "name": "vlt",
+      "version": "1.10.1"
+    }
+  }
+}

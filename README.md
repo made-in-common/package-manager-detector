@@ -7,7 +7,7 @@
 
 Package manager detector is based on lock files, the `package.json` `packageManager` field, and installation metadata to detect the package manager used in a project.
 
-It supports `npm`, `yarn`, `pnpm`, `deno`, `bun`, `nub`, `aube`, and `upm`.
+It supports `npm`, `yarn`, `pnpm`, `deno`, `bun`, `nub`, `aube`, `upm`, and `vlt`.
 
 ## Install
 
