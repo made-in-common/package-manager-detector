@@ -373,3 +373,27 @@ describe('bun dedupe', () => {
     })
   })
 })
+
+describe('npm execute-local', () => {
+  it('passes --no and -- before the binary and its flags', () => {
+    expect(resolveCommand('npm', 'execute-local', ['eslint'])).toEqual({
+      command: 'npx',
+      args: ['--no', '--', 'eslint'],
+    })
+
+    expect(resolveCommand('npm', 'execute-local', ['eslint', '--fix'])).toEqual({
+      command: 'npx',
+      args: [
+        '--no',
+        '--',
+        'eslint',
+        '--fix',
+      ],
+    })
+
+    expect(resolveCommand('npm', 'execute-local', [])).toEqual({
+      command: 'npx',
+      args: ['--no', '--'],
+    })
+  })
+})
