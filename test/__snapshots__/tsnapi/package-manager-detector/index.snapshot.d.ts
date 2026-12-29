@@ -55,9 +55,9 @@ export interface StrategyContext {
 // #endregion
 
 // #region Types
-export type Agent = "npm" | "yarn" | "yarn@berry" | "pnpm" | "pnpm@6" | "pnpm-rush" | "bun" | "deno" | "nub" | "aube" | "upm";
+export type Agent = "npm" | "yarn" | "yarn@berry" | "pnpm" | "pnpm@6" | "pnpm-rush" | "bun" | "deno" | "nub" | "aube" | "upm" | "vlt";
 export type AgentCommandValue = (string | number)[] | ((_: string[]) => string[]) | null;
-export type AgentName = "npm" | "yarn" | "pnpm" | "bun" | "deno" | "nub" | "aube" | "upm";
+export type AgentName = "npm" | "yarn" | "pnpm" | "bun" | "deno" | "nub" | "aube" | "upm" | "vlt";
 export type Command = keyof AgentCommands;
 export type DetectStrategy = "rush" | "lockfile" | "packageManager-field" | "devEngines-field" | "install-metadata";
 export type DetectStrategyFn = (_: StrategyContext) => DetectResult | null | undefined | Promise<DetectResult | null | undefined>;

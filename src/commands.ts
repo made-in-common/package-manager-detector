@@ -9,7 +9,7 @@ import type {
 
 /**
  * Split `run` arguments around the script name for package managers that
- * require `--` to forward extra arguments to the script (npm, pnpm@6).
+ * require `--` to forward extra arguments to the script (npm, pnpm@6, vlt).
  *
  * The script name is the first positional argument that is neither a flag
  * nor the value of a preceding value-taking flag (e.g. `-w <workspace>`).
@@ -270,6 +270,43 @@ const upm: AgentCommands = {
   'why': null,
 }
 
+// vlt parses flags anywhere on the command line, including after the script or
+// bin name, and rejects flags it does not know (`vlt run dev --port=3000`
+// fails). Arguments for the script or bin must follow `--`.
+// vlt has no `dedupe`, `why` or interactive update: https://docs.vlt.io/client/commands
+const VLT_VALUE_FLAGS = [
+  '-w',
+  '--workspace',
+  '--workspace-group',
+  '-s',
+  '--scope',
+  '--script-shell',
+  '--package',
+  '--call',
+]
+const vlt: AgentCommands = {
+  'agent': ['vlt', 0],
+  'run': dashDashArg('vlt', 'run', VLT_VALUE_FLAGS),
+  'install': ['vlt', 'install', 0],
+  'frozen': [
+    'vlt',
+    'install',
+    '--frozen-lockfile',
+    0,
+  ],
+  'global': ['vlt', 'install', '-g', 0],
+  'add': ['vlt', 'install', 0],
+  'upgrade': ['vlt', 'update', 0],
+  'upgrade-interactive': null,
+  'dedupe': null,
+  'why': null,
+  // `vlt exec` is the `vlx` binary
+  'execute': dashDashArg('vlt', 'exec', VLT_VALUE_FLAGS),
+  'execute-local': dashDashArg('vlt', 'exec-local', VLT_VALUE_FLAGS),
+  'uninstall': ['vlt', 'uninstall', 0],
+  'global_uninstall': ['vlt', 'uninstall', '-g', 0],
+}
+
 export const COMMANDS: Record<Agent, AgentCommands> = {
   'npm': npm,
   'yarn': yarn,
@@ -286,6 +323,7 @@ export const COMMANDS: Record<Agent, AgentCommands> = {
   'deno': deno,
   'nub': nub,
   'upm': upm,
+  'vlt': vlt,
 }
 
 const WORKSPACE_ROOT_CHECK_COMMANDS: Partial<Record<Agent, Command[]>> = {
@@ -304,9 +342,10 @@ const SAVE_EXACT_FLAGS: Partial<Record<Agent, string>> = {
   'pnpm@6': '--save-exact',
   'pnpm-rush': '--save-exact',
   'bun': '--exact',
+  'vlt': '--save-exact',
 }
 
-// yarn (env/config only), aube (env/config only) and pnpm@6 have no CLI flag for this.
+// yarn (env/config only), aube (env/config only), pnpm@6 and vlt (an absolute `--before` date only) have no CLI flag for this.
 const MINIMUM_RELEASE_AGE_FLAGS: Partial<Record<Agent, { commands: Command[], flag: (minutes: number) => string }>> = {
   'npm': {
     commands: [

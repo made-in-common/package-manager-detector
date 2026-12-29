@@ -378,6 +378,43 @@ exports[`test upm run command > command handles args correctly 1`] = `
 
 exports[`test upm why command > command handles args correctly 1`] = `null`;
 
+exports[`test vlt add command > command handles args correctly 1`] = `
+{
+  "args": [
+    "install",
+    "@antfu/ni",
+    "-D",
+  ],
+  "command": "vlt",
+}
+`;
+
+exports[`test vlt execute command > command handles args correctly 1`] = `
+{
+  "args": [
+    "exec",
+    "eslint",
+    "--",
+    "--fix",
+  ],
+  "command": "vlt",
+}
+`;
+
+exports[`test vlt run command > command handles args correctly 1`] = `
+{
+  "args": [
+    "run",
+    "arg0",
+    "--",
+    "arg1-0 arg1-1",
+  ],
+  "command": "vlt",
+}
+`;
+
+exports[`test vlt why command > command handles args correctly 1`] = `null`;
+
 exports[`test yarn add command > command handles args correctly 1`] = `
 {
   "args": [

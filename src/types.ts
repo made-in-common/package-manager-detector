@@ -1,5 +1,5 @@
-export type Agent = 'npm' | 'yarn' | 'yarn@berry' | 'pnpm' | 'pnpm@6' | 'pnpm-rush' | 'bun' | 'deno' | 'nub' | 'aube' | 'upm'
-export type AgentName = 'npm' | 'yarn' | 'pnpm' | 'bun' | 'deno' | 'nub' | 'aube' | 'upm'
+export type Agent = 'npm' | 'yarn' | 'yarn@berry' | 'pnpm' | 'pnpm@6' | 'pnpm-rush' | 'bun' | 'deno' | 'nub' | 'aube' | 'upm' | 'vlt'
+export type AgentName = 'npm' | 'yarn' | 'pnpm' | 'bun' | 'deno' | 'nub' | 'aube' | 'upm' | 'vlt'
 
 export type AgentCommandValue = (string | number)[] | ((args: string[]) => string[]) | null
 
@@ -44,7 +44,7 @@ export interface ResolveCommandOptions {
    * converted to each agent's own flag and unit.
    *
    * Applied to npm, pnpm, bun, deno, nub and upm on commands that resolve versions.
-   * Ignored for yarn, aube and pnpm@6, which have no CLI flag for it.
+   * Ignored for yarn, aube, pnpm@6 and vlt, which have no CLI flag for it.
    */
   minimumReleaseAge?: number
   /**
@@ -168,7 +168,7 @@ export interface DetectResult {
   /**
    * Agent name without the specifier.
    *
-   * Can be `npm`, `yarn`, `pnpm`, `bun`, `deno`, `nub`, `aube`, or `upm`.
+   * Can be `npm`, `yarn`, `pnpm`, `bun`, `deno`, `nub`, `aube`, `upm`, or `vlt`.
    */
   name: AgentName
   /**

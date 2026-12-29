@@ -74,6 +74,14 @@ exports[`dev-engines > upm 1`] = `
 }
 `;
 
+exports[`dev-engines > vlt 1`] = `
+{
+  "agent": "vlt",
+  "name": "vlt",
+  "version": "1.10.1",
+}
+`;
+
 exports[`dev-engines > yarn 1`] = `
 {
   "agent": "yarn",
@@ -131,6 +139,13 @@ exports[`install-metadata > upm 1`] = `
 {
   "agent": "upm",
   "name": "upm",
+}
+`;
+
+exports[`install-metadata > vlt 1`] = `
+{
+  "agent": "vlt",
+  "name": "vlt",
 }
 `;
 
@@ -220,6 +235,13 @@ exports[`lockfile > upm 1`] = `
 }
 `;
 
+exports[`lockfile > vlt 1`] = `
+{
+  "agent": "vlt",
+  "name": "vlt",
+}
+`;
+
 exports[`lockfile > yarn 1`] = `
 {
   "agent": "yarn",
@@ -305,6 +327,14 @@ exports[`packager > upm 1`] = `
   "agent": "upm",
   "name": "upm",
   "version": "1",
+}
+`;
+
+exports[`packager > vlt 1`] = `
+{
+  "agent": "vlt",
+  "name": "vlt",
+  "version": "1.10.1",
 }
 `;
 
