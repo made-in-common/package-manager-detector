@@ -196,6 +196,65 @@ describe('pnpm@6 run filter flag handling', () => {
   })
 })
 
+describe('vlt forwards args after the script or bin through `--`', () => {
+  it('run', () => {
+    expect(resolveCommand('vlt', 'run', [
+      '-w',
+      'packages/foo',
+      'dev',
+      '--port=3000',
+    ])).toEqual({
+      command: 'vlt',
+      args: [
+        'run',
+        '-w',
+        'packages/foo',
+        'dev',
+        '--',
+        '--port=3000',
+      ],
+    })
+  })
+
+  it('run without script args', () => {
+    expect(resolveCommand('vlt', 'run', ['--if-present', 'dev'])).toEqual({
+      command: 'vlt',
+      args: ['run', '--if-present', 'dev'],
+    })
+  })
+
+  it('execute', () => {
+    expect(resolveCommand('vlt', 'execute', [
+      '--package',
+      'typescript',
+      'tsc',
+      '--noEmit',
+    ])).toEqual({
+      command: 'vlt',
+      args: [
+        'exec',
+        '--package',
+        'typescript',
+        'tsc',
+        '--',
+        '--noEmit',
+      ],
+    })
+  })
+
+  it('execute-local', () => {
+    expect(resolveCommand('vlt', 'execute-local', ['eslint', '--fix'])).toEqual({
+      command: 'vlt',
+      args: [
+        'exec-local',
+        'eslint',
+        '--',
+        '--fix',
+      ],
+    })
+  })
+})
+
 describe('ignoreWorkspaceRootCheck option', () => {
   it.each([
     [
@@ -358,6 +417,11 @@ describe('saveExact', () => {
       'bun',
       ['add', '--exact', 'vite'],
     ],
+    [
+      'vlt',
+      'vlt',
+      ['install', '--save-exact', 'vite'],
+    ],
   ] as const)('adds the exact flag for %s add', (agent, command, args) => {
     expect(resolveCommand(agent, 'add', ['vite'], { saveExact: true })).toEqual({ command, args })
   })
@@ -380,6 +444,30 @@ describe('bun dedupe', () => {
   })
 })
 
+describe('npm execute-local', () => {
+  it('passes --no and -- before the binary and its flags', () => {
+    expect(resolveCommand('npm', 'execute-local', ['eslint'])).toEqual({
+      command: 'npx',
+      args: ['--no', '--', 'eslint'],
+    })
+
+    expect(resolveCommand('npm', 'execute-local', ['eslint', '--fix'])).toEqual({
+      command: 'npx',
+      args: [
+        '--no',
+        '--',
+        'eslint',
+        '--fix',
+      ],
+    })
+
+    expect(resolveCommand('npm', 'execute-local', [])).toEqual({
+      command: 'npx',
+      args: ['--no', '--'],
+    })
+  })
+})
+
 describe('audit', () => {
   it('forwards extra arguments to audit commands', () => {
     expect(resolveCommand('npm', 'audit', ['--json'])).toEqual({
@@ -389,6 +477,10 @@ describe('audit', () => {
     expect(resolveCommand('yarn@berry', 'audit', ['--json'])).toEqual({
       command: 'yarn',
       args: ['npm', 'audit', '--json'],
+    })
+    expect(resolveCommand('vlt', 'audit', ['--view=json'])).toEqual({
+      command: 'vlt',
+      args: ['audit', '--view=json'],
     })
     expect(resolveCommand('upm', 'audit', ['--json'])).toBeNull()
   })

@@ -18,6 +18,7 @@ describe('get user agent', () => {
     ['nub', 'nub/0.2.4 npm/? node/v22.0.0 darwin arm64'],
     ['aube', 'aube/1.0.0 npm/? node/v22.0.0 linux x64'],
     ['upm', 'upm/1.2.0 npm/? node/v22.0.0 linux x64'],
+    ['vlt', 'vlt/1.10.1 Node.js/26'],
   ].forEach(([agent, detection]) => {
     it(`${agent} detected with ${detection}`, () => {
       vi.stubEnv(
