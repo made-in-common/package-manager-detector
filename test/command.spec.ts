@@ -379,3 +379,17 @@ describe('bun dedupe', () => {
     })
   })
 })
+
+describe('audit', () => {
+  it('forwards extra arguments to audit commands', () => {
+    expect(resolveCommand('npm', 'audit', ['--json'])).toEqual({
+      command: 'npm',
+      args: ['audit', '--json'],
+    })
+    expect(resolveCommand('yarn@berry', 'audit', ['--json'])).toEqual({
+      command: 'yarn',
+      args: ['npm', 'audit', '--json'],
+    })
+    expect(resolveCommand('upm', 'audit', ['--json'])).toBeNull()
+  })
+})

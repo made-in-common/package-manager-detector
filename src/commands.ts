@@ -111,6 +111,7 @@ const yarn: AgentCommands = {
 /** yarn 2+ */
 const yarnBerry: AgentCommands = {
   ...yarn,
+  // `yarn npm audit` was introduced in Yarn 2.4
   'audit': ['yarn', 'npm', 'audit', 0],
   'frozen': ['yarn', 'install', '--immutable', 0],
   'upgrade': ['yarn', 'up', 0],
