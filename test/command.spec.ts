@@ -31,6 +31,12 @@ Object.entries(COMMANDS)
         expect(args).toMatchSnapshot()
       })
     })
+    describe(`test ${pm} audit command`, () => {
+      it ('command handles args correctly', () => {
+        const args = resolveCommand(pm, 'audit', [])
+        expect(args).toMatchSnapshot()
+      })
+    })
   })
 
 describe('deno add', () => {
@@ -459,5 +465,23 @@ describe('npm execute-local', () => {
       command: 'npx',
       args: ['--no', '--'],
     })
+  })
+})
+
+describe('audit', () => {
+  it('forwards extra arguments to audit commands', () => {
+    expect(resolveCommand('npm', 'audit', ['--json'])).toEqual({
+      command: 'npm',
+      args: ['audit', '--json'],
+    })
+    expect(resolveCommand('yarn@berry', 'audit', ['--json'])).toEqual({
+      command: 'yarn',
+      args: ['npm', 'audit', '--json'],
+    })
+    expect(resolveCommand('vlt', 'audit', ['--view=json'])).toEqual({
+      command: 'vlt',
+      args: ['audit', '--view=json'],
+    })
+    expect(resolveCommand('upm', 'audit', ['--json'])).toBeNull()
   })
 })

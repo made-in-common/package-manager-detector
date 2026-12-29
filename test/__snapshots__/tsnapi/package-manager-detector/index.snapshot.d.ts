@@ -4,6 +4,7 @@
 // #region Interfaces
 export interface AgentCommands {
   "agent": AgentCommandValue;
+  "audit": AgentCommandValue;
   "run": AgentCommandValue;
   "install": AgentCommandValue;
   "frozen": AgentCommandValue;
